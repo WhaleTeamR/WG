@@ -1,57 +1,1335 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D ASCII Blue Whale</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        html, body {
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background: #020916;
-        }
-        #ocean-stage {
-            width: 100vw;
-            height: 100vh;
-        }
-        .back-btn {
-            position: fixed;
-            top: 20px;
-            left: 20px;
-            z-index: 10;
-            padding: 10px 16px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.12);
-            color: #ffffff;
-            text-decoration: none;
-            font-family: system-ui, sans-serif;
-            font-size: 14px;
-            font-weight: 600;
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            transition: background 0.2s ease;
-        }
-        .back-btn:hover {
-            background: rgba(255, 255, 255, 0.22);
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cá Voi Xanh Đại Dương — Nghệ Thuật ASCII Động</title>
+  <style>
+    /* =========================================================================
+       RESET & FULLSCREEN ABYSSAL OCEAN STAGE
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000308;
+      color: #d6f5ff;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      /* Deep mysterious ocean vertical gradient */
+      background:
+        radial-gradient(ellipse 85% 48% at 50% -8%, rgba(8, 56, 98, 0.58) 0%, rgba(2, 18, 36, 0.25) 46%, rgba(0, 3, 8, 0) 80%),
+        linear-gradient(180deg, #021224 0%, #010a16 32%, #00050d 72%, #000206 100%);
+    }
+
+    /* Main crisp ASCII canvas */
+    #asciiCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* Hardware-accelerated offscreen bloom layer for zero-lag 60fps neon glow */
+    #glowCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      filter: blur(9px) saturate(1.35);
+      opacity: 0.75;
+      will-change: opacity;
+    }
+
+    /* Subtle cinematic vignette */
+    #vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0) 56%, rgba(0, 2, 7, 0.72) 100%);
+    }
+
+    /* =========================================================================
+       MINIMALIST FLOATING GLASS CONTROL PANEL (TOP-RIGHT)
+       ========================================================================= */
+    .ui-shell {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      max-width: calc(100vw - 32px);
+    }
+
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      background: rgba(2, 14, 28, 0.72);
+      color: #c8f7ff;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.2px;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(120, 245, 255, 0.12);
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .toggle-btn:hover {
+      background: rgba(4, 24, 46, 0.85);
+      border-color: rgba(0, 240, 255, 0.55);
+    }
+
+    .toggle-btn:active {
+      transform: scale(0.97);
+    }
+
+    .toggle-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #00f0ff;
+      box-shadow: 0 0 8px #00f0ff;
+    }
+
+    .control-panel {
+      width: 268px;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      background: rgba(2, 12, 24, 0.76);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(140, 248, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform-origin: top right;
+      transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+    }
+
+    .control-panel.collapsed {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.96);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(0, 240, 255, 0.12);
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e6fbff;
+      letter-spacing: 0.3px;
+    }
+
+    .panel-badge {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11px;
+      color: #4df9ff;
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #a8d8ea;
+    }
+
+    .control-value {
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11.5px;
+      color: #7df9ff;
+    }
+
+    /* Custom minimal range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(25, 84, 122, 0.45);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #00f0ff;
+      border: 2px solid #021224;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.85);
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #00f0ff;
+      border: 2px solid #021224;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.85);
+      cursor: pointer;
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .action-btn {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      background: rgba(6, 36, 64, 0.55);
+      color: #d6f7ff;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .action-btn:hover {
+      background: rgba(10, 56, 94, 0.78);
+      border-color: rgba(0, 240, 255, 0.5);
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .action-btn.primary {
+      background: rgba(0, 178, 214, 0.22);
+      border-color: rgba(0, 240, 255, 0.45);
+      color: #a6ffff;
+    }
+
+    .panel-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: rgba(145, 200, 224, 0.7);
+      padding-top: 6px;
+      border-top: 1px solid rgba(0, 240, 255, 0.1);
+    }
+
+    @media (max-width: 640px) {
+      .ui-shell {
+        top: 12px;
+        right: 12px;
+      }
+      .control-panel {
+        width: 244px;
+        padding: 14px;
+      }
+    }
+  </style>
 </head>
 <body>
-    <a href="main-menu.html" class="back-btn">← Quay lại Menu</a>
-    <div id="ocean-stage"></div>
+  <div id="stage">
+    <!-- Main crisp ASCII rendering canvas -->
+    <canvas id="asciiCanvas"></canvas>
+    <!-- Low-resolution GPU-blurred neon glow overlay -->
+    <canvas id="glowCanvas"></canvas>
+    <!-- Subtle edge vignette for deep-sea cinema depth -->
+    <div id="vignette"></div>
+  </div>
 
-    <script type="module">
-        import { createBlueWhaleAscii3D } from './blueWhaleAscii3D.js';
+  <!-- Minimalist Collapsible Control Panel -->
+  <div class="ui-shell">
+    <button id="togglePanelBtn" class="toggle-btn" type="button" aria-expanded="true" aria-controls="controlPanel">
+      <span class="toggle-dot"></span>
+      <span id="toggleBtnText">Điều khiển</span>
+    </button>
 
-        const container = document.getElementById('ocean-stage');
-        createBlueWhaleAscii3D(container, {
-            fontSize: 10,
-            speed: 1.0,
-            neonIntensity: 1.15,
-            glow: true
-        });
-    </script>
+    <aside id="controlPanel" class="control-panel" aria-label="Bảng điều khiển hiệu ứng">
+      <div class="panel-header">
+        <span class="panel-title">Cá Voi Xanh ASCII</span>
+        <span id="fpsBadge" class="panel-badge">60 FPS</span>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <label for="speedSlider">Tốc độ bơi</label>
+          <span id="speedValue" class="control-value">1.0x</span>
+        </div>
+        <input id="speedSlider" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <label for="densitySlider">Độ mịn ký tự</label>
+          <span id="densityValue" class="control-value">Cao</span>
+        </div>
+        <!-- Higher value = smaller font = finer ASCII resolution -->
+        <input id="densitySlider" type="range" min="1" max="5" step="0.25" value="3.25" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <label for="glowSlider">Ánh sáng Neon</label>
+          <span id="glowValue" class="control-value">100%</span>
+        </div>
+        <input id="glowSlider" type="range" min="0" max="1.5" step="0.05" value="1.0" />
+      </div>
+
+      <div class="action-row">
+        <button id="pauseBtn" class="action-btn primary" type="button">Tạm dừng</button>
+        <button id="resetBtn" class="action-btn" type="button">Mặc định</button>
+      </div>
+
+      <div class="panel-footer">
+        <span id="gridInfo">Lưới: -- × --</span>
+        <span>Chạm để tạo bọt</span>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+         1. CONFIGURATION & ASCII LUMINANCE RAMP
+         ========================================================================= */
+      // Carefully stepped luminance ramp from thin/sparse to dense/solid characters
+      const CHAR_RAMP = ' .,:;-~*+=cvoxs#%@WM';
+      const RAMP_MAX = CHAR_RAMP.length - 1;
+
+      const state = {
+        swimSpeed: 1.0,
+        densityLevel: 3.25, // 1 (coarse ~13px) to 5 (ultra-fine ~7.5px)
+        neonIntensity: 1.0,
+        paused: false,
+        simTime: 0,
+        whaleProgress: 0.28 // Starts partially on-screen for immediate visual impact
+      };
+
+      // Canvas & Rendering Contexts
+      const asciiCanvas = document.getElementById('asciiCanvas');
+      const ctx = asciiCanvas.getContext('2d', { alpha: true });
+
+      const glowCanvas = document.getElementById('glowCanvas');
+      const glowCtx = glowCanvas.getContext('2d', { alpha: true });
+
+      // Grid metrics
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let fontSize = 9.5;
+      let cellW = 6.0;
+      let cellH = 9.5;
+      let cols = 140;
+      let rows = 80;
+      let glowScale = 0.25;
+
+      /* =========================================================================
+         2. PRECOMPUTED COLOR PALETTE & ZERO-ALLOCATION RENDER BUCKETS
+            Minimizes ctx.fillStyle switches to guarantee silky 60fps
+         ========================================================================= */
+      const PALETTE_GROUPS = {
+        WATER: 0,      // 0..15: Deep ocean water & dim light rays
+        CAUSTIC: 16,   // 16..31: Shimmering cyan-aqua caustic waves
+        WHALE: 32,     // 32..51: Natural deep blue -> rich ocean teal body
+        NEON: 52,      // 52..67: Electric neon cyan dorsal/fin rim glow
+        BUBBLE: 68,    // 68..75: Crisp glowing bubbles
+        FISH: 76       // 76..83: Silvery-aqua schooling fish
+      };
+      const TOTAL_COLORS = 84;
+      const PALETTE = new Array(TOTAL_COLORS);
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function clamp(v, lo, hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
+      }
+
+      function smoothstep(edge0, edge1, x) {
+        const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+        return t * t * (3 - 2 * t);
+      }
+
+      function buildPalette() {
+        // 0..15: Deep abyssal blue water & faint rays
+        for (let i = 0; i < 16; i++) {
+          const t = i / 15;
+          const r = Math.round(lerp(4, 24, t));
+          const g = Math.round(lerp(22, 92, t));
+          const b = Math.round(lerp(48, 152, t));
+          const a = lerp(0.28, 0.88, t).toFixed(2);
+          PALETTE[PALETTE_GROUPS.WATER + i] = `rgba(${r},${g},${b},${a})`;
+        }
+
+        // 16..31: Luminous surface caustic light shafts
+        for (let i = 0; i < 16; i++) {
+          const t = i / 15;
+          const r = Math.round(lerp(18, 140, t * t));
+          const g = Math.round(lerp(105, 244, t));
+          const b = Math.round(lerp(168, 255, t));
+          const a = lerp(0.36, 0.96, t).toFixed(2);
+          PALETTE[PALETTE_GROUPS.CAUSTIC + i] = `rgba(${r},${g},${b},${a})`;
+        }
+
+        // 32..51: Blue Whale natural shading (deep abyss blue -> sapphire -> rich teal)
+        for (let i = 0; i < 20; i++) {
+          const t = i / 19;
+          let r, g, b;
+          if (t < 0.5) {
+            const k = t * 2;
+            r = Math.round(lerp(5, 16, k));
+            g = Math.round(lerp(28, 86, k));
+            b = Math.round(lerp(58, 142, k));
+          } else {
+            const k = (t - 0.5) * 2;
+            r = Math.round(lerp(16, 48, k));
+            g = Math.round(lerp(86, 186, k));
+            b = Math.round(lerp(142, 206, k));
+          }
+          PALETTE[PALETTE_GROUPS.WHALE + i] = `rgb(${r},${g},${b})`;
+        }
+
+        // 52..67: Electric Neon Cyan / Aqua Rim Light
+        for (let i = 0; i < 16; i++) {
+          const t = i / 15;
+          const r = Math.round(lerp(12, 188, t * t));
+          const g = Math.round(lerp(195, 255, t));
+          const b = Math.round(lerp(235, 255, t));
+          PALETTE[PALETTE_GROUPS.NEON + i] = `rgb(${r},${g},${b})`;
+        }
+
+        // 68..75: Air bubbles
+        for (let i = 0; i < 8; i++) {
+          const t = i / 7;
+          const r = Math.round(lerp(90, 225, t));
+          const g = Math.round(lerp(215, 255, t));
+          const b = 255;
+          const a = lerp(0.45, 0.98, t).toFixed(2);
+          PALETTE[PALETTE_GROUPS.BUBBLE + i] = `rgba(${r},${g},${b},${a})`;
+        }
+
+        // 76..83: Tiny fish schools (parallax depth from dark teal to bright silver-cyan)
+        for (let i = 0; i < 8; i++) {
+          const t = i / 7;
+          const r = Math.round(lerp(22, 175, t));
+          const g = Math.round(lerp(98, 245, t));
+          const b = Math.round(lerp(142, 255, t));
+          const a = lerp(0.42, 0.95, t).toFixed(2);
+          PALETTE[PALETTE_GROUPS.FISH + i] = `rgba(${r},${g},${b},${a})`;
+        }
+      }
+      buildPalette();
+
+      // Bucketed render buffers (reallocated only on resize)
+      let maxCells = 1;
+      let cellColorIdx = new Int16Array(1);
+      let cellCharCode = new Uint8Array(1);
+      let cellGlow = new Uint8Array(1);
+      let binHead = new Int32Array(TOTAL_COLORS);
+      let binNext = new Int32Array(1);
+
+      function allocateBuffers() {
+        maxCells = cols * rows;
+        cellColorIdx = new Int16Array(maxCells);
+        cellCharCode = new Uint8Array(maxCells);
+        cellGlow = new Uint8Array(maxCells);
+        binNext = new Int32Array(maxCells);
+      }
+
+      /* =========================================================================
+         3. SECONDARY OCEAN ENTITIES: BUBBLES, FISH SCHOOLS & MARINE SNOW
+         ========================================================================= */
+      const bubbles = [];
+      const fishSchools = [];
+      const plankton = [];
+
+      function initOceanLife() {
+        bubbles.length = 0;
+        const bubbleCount = 65;
+        for (let i = 0; i < bubbleCount; i++) {
+          bubbles.push(createBubble(Math.random(), Math.random(), false));
+        }
+
+        // 4 graceful schools of tiny fish at varied depth layers
+        fishSchools.length = 0;
+        const schoolConfigs = [
+          { yBase: 0.24, speed: 0.042, depth: 0.35, count: 16, dir: 1, spreadX: 0.08, spreadY: 0.045 },
+          { yBase: 0.74, speed: 0.055, depth: 0.85, count: 20, dir: 1, spreadX: 0.09, spreadY: 0.05 },
+          { yBase: 0.34, speed: 0.036, depth: 0.25, count: 14, dir: -1, spreadX: 0.075, spreadY: 0.04 },
+          { yBase: 0.62, speed: 0.068, depth: 0.95, count: 15, dir: -1, spreadX: 0.07, spreadY: 0.038 }
+        ];
+
+        for (let s = 0; s < schoolConfigs.length; s++) {
+          const cfg = schoolConfigs[s];
+          const members = [];
+          for (let f = 0; f < cfg.count; f++) {
+            const angle = Math.random() * Math.PI * 2;
+            const rad = Math.sqrt(Math.random());
+            members.push({
+              ox: Math.cos(angle) * rad * cfg.spreadX,
+              oy: Math.sin(angle) * rad * cfg.spreadY,
+              phase: Math.random() * Math.PI * 2,
+              shimmer: Math.random() * Math.PI * 2
+            });
+          }
+          fishSchools.push({
+            x: Math.random(),
+            yBase: cfg.yBase,
+            speed: cfg.speed,
+            depth: cfg.depth, // < 0.5 behind whale, >= 0.5 in front of whale
+            dir: cfg.dir,
+            wavePhase: Math.random() * Math.PI * 2,
+            members
+          });
+        }
+
+        // Subtle deep-sea marine snow / plankton
+        plankton.length = 0;
+        for (let i = 0; i < 85; i++) {
+          plankton.push({
+            x: Math.random(),
+            y: Math.random(),
+            vx: 0.004 + Math.random() * 0.008,
+            vy: -0.002 + Math.random() * 0.006,
+            phase: Math.random() * Math.PI * 2,
+            bright: 0.2 + Math.random() * 0.6
+          });
+        }
+      }
+
+      function createBubble(nx, ny, burst) {
+        const size = burst ? (0.35 + Math.random() * 0.65) : Math.random();
+        return {
+          x: nx,
+          y: ny,
+          vy: 0.035 + size * 0.075 + (burst ? 0.03 : 0),
+          swayAmp: 0.004 + Math.random() * 0.011,
+          swayFreq: 1.4 + Math.random() * 2.2,
+          phase: Math.random() * Math.PI * 2,
+          size: size,
+          depth: 0.25 + Math.random() * 0.75,
+          life: burst ? 1.0 : 999
+        };
+      }
+
+      function spawnBubbleBurst(clientX, clientY) {
+        const nx = clientX / Math.max(1, viewW);
+        const ny = clientY / Math.max(1, viewH);
+        for (let i = 0; i < 10; i++) {
+          if (bubbles.length > 130) bubbles.shift();
+          bubbles.push(createBubble(
+            nx + (Math.random() - 0.5) * 0.03,
+            ny + (Math.random() - 0.5) * 0.03,
+            true
+          ));
+        }
+      }
+
+      /* =========================================================================
+         4. ANALYTICAL 3D VOLUMETRIC BLUE WHALE GEOMETRY
+            Evaluates spine undulation, anatomical silhouette, pectoral fins,
+            dorsal fin, ventral throat pleats, and 3D lighting per ASCII cell.
+         ========================================================================= */
+      // Precomputed per-column whale spine cache (computed once per frame!)
+      let spineYArr = new Float32Array(1);
+      let spineSlopeArr = new Float32Array(1);
+      let topProfArr = new Float32Array(1);
+      let botProfArr = new Float32Array(1);
+      let sArr = new Float32Array(1);
+
+      function ensureWhaleArrays() {
+        if (spineYArr.length < cols) {
+          spineYArr = new Float32Array(cols);
+          spineSlopeArr = new Float32Array(cols);
+          topProfArr = new Float32Array(cols);
+          botProfArr = new Float32Array(cols);
+          sArr = new Float32Array(cols);
+        }
+      }
+
+      // Upper dorsal silhouette of a Blue Whale (s = 0 snout -> s = 1 tail tip)
+      function whaleTopProfile(s) {
+        if (s <= 0 || s >= 0.94) return 0;
+        // Sleek elongated rostrum rising gently to broad back, tapering to peduncle
+        let h = 0;
+        if (s < 0.28) {
+          h = Math.pow(s / 0.28, 0.52) * 0.86;
+        } else if (s < 0.65) {
+          const u = (s - 0.28) / 0.37;
+          h = 0.86 - 0.24 * Math.pow(u, 1.35);
+        } else {
+          const u = (s - 0.65) / 0.29;
+          h = 0.62 * Math.pow(Math.max(0, 1 - u), 1.35) + 0.08 * (1 - u);
+        }
+
+        // Characteristic small falcate dorsal fin set far back (s ~ 0.68..0.75)
+        if (s > 0.67 && s < 0.755) {
+          const df = (s - 0.67) / 0.085;
+          // Swept-back fin shape
+          const fin = Math.sin(Math.pow(df, 0.72) * Math.PI) * 0.28;
+          h += fin;
+        }
+        return h;
+      }
+
+      // Lower ventral silhouette of a Blue Whale (deep rorqual throat pouch -> sleek belly)
+      function whaleBottomProfile(s) {
+        if (s <= 0 || s >= 0.94) return 0;
+        if (s < 0.30) {
+          // Deep sweeping lower jaw & expandable throat pleats
+          return Math.pow(s / 0.30, 0.68) * 1.05;
+        } else if (s < 0.62) {
+          const u = (s - 0.30) / 0.32;
+          return 1.05 - 0.56 * Math.pow(u, 1.25);
+        } else {
+          const u = (s - 0.62) / 0.32;
+          return 0.49 * Math.pow(Math.max(0, 1 - u), 1.45) + 0.06 * (1 - u);
+        }
+      }
+
+      /* =========================================================================
+         5. CAUSTIC WAVE & VOLUMETRIC LIGHT SHAFT FIELD
+         ========================================================================= */
+      function computeCausticField(nx, ny, t) {
+        // Diagonal light shaft coordinate (angled gracefully from upper-left to lower-right)
+        const sx = nx * 1.15 - ny * 0.34;
+        const depthAtten = Math.exp(-ny * 2.15);
+
+        // Layered trigonometric wave interference for organic ocean caustics
+        const w1 = Math.sin(sx * 17.0 + t * 0.85 + Math.sin(ny * 5.0 - t * 0.5) * 0.7);
+        const w2 = Math.sin(sx * 29.0 - t * 1.12 + ny * 3.5);
+        const w3 = Math.sin(sx * 9.5 + t * 0.42 - ny * 1.8);
+
+        const shaft = Math.max(0, (w1 * 0.48 + w2 * 0.32 + w3 * 0.45 + 0.35) * 0.62);
+        const crispCaustic = Math.pow(Math.max(0, 0.5 + 0.5 * Math.sin(nx * 24.0 + ny * 8.0 + t * 1.35) * Math.cos(nx * 16.0 - ny * 6.0 - t * 0.9)), 2.4);
+
+        // Brighter caustic web near top surface
+        const surfaceWeb = crispCaustic * Math.exp(-ny * 3.4) * 0.85;
+        return clamp((shaft * shaft * 0.75 + surfaceWeb) * depthAtten, 0, 1);
+      }
+
+      /* =========================================================================
+         6. MAIN FRAME UPDATE & 60FPS BUCKETED RENDERER
+         ========================================================================= */
+      let lastTimestamp = 0;
+      let fpsFrames = 0;
+      let fpsAccum = 0;
+      const fpsBadge = document.getElementById('fpsBadge');
+      const gridInfo = document.getElementById('gridInfo');
+
+      function updateSimulation(dt) {
+        const speed = state.swimSpeed;
+        state.simTime += dt * speed;
+
+        // Endless left-to-right whale swimming loop
+        // whaleProgress goes from -0.45 (fully off left) to 1.48 (fully off right)
+        state.whaleProgress += dt * 0.068 * speed;
+        if (state.whaleProgress > 1.48) {
+          state.whaleProgress = -0.45;
+        }
+
+        // Update bubbles
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const b = bubbles[i];
+          b.y -= b.vy * dt * (0.6 + 0.4 * speed);
+          if (b.life < 900) {
+            b.life -= dt * 0.35;
+            if (b.life <= 0 || b.y < -0.05) {
+              bubbles.splice(i, 1);
+              continue;
+            }
+          } else if (b.y < -0.04) {
+            b.y = 1.04 + Math.random() * 0.08;
+            b.x = Math.random();
+          }
+        }
+
+        // Update fish schools
+        for (let i = 0; i < fishSchools.length; i++) {
+          const sc = fishSchools[i];
+          sc.x += sc.dir * sc.speed * dt * (0.55 + 0.45 * speed);
+          if (sc.dir > 0 && sc.x > 1.18) sc.x = -0.18;
+          if (sc.dir < 0 && sc.x < -0.18) sc.x = 1.18;
+        }
+
+        // Update marine snow / plankton
+        for (let i = 0; i < plankton.length; i++) {
+          const p = plankton[i];
+          p.x += p.vx * dt * (0.5 + 0.5 * speed);
+          p.y += p.vy * dt;
+          if (p.x > 1.02) p.x = -0.02;
+          if (p.y > 1.02) p.y = -0.02;
+          if (p.y < -0.02) p.y = 1.02;
+        }
+      }
+
+      function renderFrame() {
+        const t = state.simTime;
+        const neonMul = state.neonIntensity;
+
+        // Reset buckets & cell buffers
+        binHead.fill(-1);
+        cellColorIdx.fill(-1);
+        cellGlow.fill(0);
+
+        // Whale dimensions in grid cell coordinates (aspect-ratio aware)
+        const charAspect = cellH / cellW; // typically ~1.58
+        const whaleLenCols = Math.max(46, Math.min(cols * 0.68, rows * 1.45 * charAspect));
+        const whaleHalfH = (whaleLenCols / charAspect) * 0.115; // realistic slender blue whale proportion
+
+        // Head (snout) X coordinate in grid columns
+        const headX = state.whaleProgress * cols + whaleLenCols * 0.15;
+        const baseY = rows * 0.50 + Math.sin(t * 0.42) * rows * 0.035;
+
+        // Sinusoidal spine undulation parameters
+        const waveAmp = whaleHalfH * 0.92;
+        const waveK = 4.6;     // Spatial frequency along spine
+        const waveOmega = 2.35; // Swim beat frequency
+
+        // Precompute whale spine & silhouette per column
+        ensureWhaleArrays();
+        const minCol = Math.max(0, Math.floor(headX - whaleLenCols * 1.07));
+        const maxCol = Math.min(cols - 1, Math.ceil(headX + whaleLenCols * 0.05));
+
+        for (let c = minCol; c <= maxCol; c++) {
+          const s = (headX - c) / whaleLenCols;
+          sArr[c] = s;
+          if (s >= -0.03 && s <= 1.06) {
+            const sc = clamp(s, 0, 1.06);
+            const env = 0.07 + 0.93 * Math.pow(sc, 1.62);
+            const phase = waveK * sc - waveOmega * t;
+            spineYArr[c] = baseY + waveAmp * env * Math.sin(phase);
+            // Derivative for tail fluke pitch & normal tilt
+            spineSlopeArr[c] = waveAmp * (
+              env * waveK * Math.cos(phase) +
+              0.93 * 1.62 * Math.pow(Math.max(0.001, sc), 0.62) * Math.sin(phase)
+            );
+            topProfArr[c] = whaleTopProfile(sc) * whaleHalfH;
+            botProfArr[c] = whaleBottomProfile(sc) * whaleHalfH;
+          } else {
+            topProfArr[c] = 0;
+            botProfArr[c] = 0;
+          }
+        }
+
+        // Precompute tail beat phase for fluke projection
+        const tailPhase = waveK * 0.96 - waveOmega * t;
+        const tailPitch = Math.cos(tailPhase); // -1..1 as tail sweeps up/down
+
+        // Pectoral fin gentle rowing oscillation
+        const pecBeat = Math.sin(waveK * 0.30 - waveOmega * t - 0.85);
+        const pecLength = whaleLenCols * 0.22;
+
+        // ---------------------------------------------------------------------
+        // PASS 1: BACKGROUND OCEAN WATER, CAUSTIC LIGHT SHAFTS & MARINE SNOW
+        // ---------------------------------------------------------------------
+        const invCols = 1 / cols;
+        const invRows = 1 / rows;
+
+        for (let r = 0; r < rows; r++) {
+          const ny = r * invRows;
+          const rowOff = r * cols;
+          const depthDark = 1 - ny * 0.72;
+
+          for (let c = 0; c < cols; c++) {
+            const nx = c * invCols;
+            const caustic = computeCausticField(nx, ny, t);
+
+            // Subtle ambient underwater shimmer ripples
+            const ripple = 0.5 + 0.5 * Math.sin(nx * 19.0 + ny * 6.0 - t * 0.7) * Math.cos(ny * 14.0 + t * 0.45);
+            const lum = caustic * 0.86 + ripple * 0.075 * depthDark;
+
+            if (lum > 0.055) {
+              const idx = rowOff + c;
+              // Map water/caustic brightness to thin-to-medium ASCII characters
+              const rampIdx = clamp(Math.floor(lum * 11.5), 1, 13);
+              cellCharCode[idx] = CHAR_RAMP.charCodeAt(rampIdx);
+
+              if (caustic > 0.24) {
+                const cStep = clamp(Math.floor(((caustic - 0.22) / 0.78) * 15), 0, 15);
+                cellColorIdx[idx] = PALETTE_GROUPS.CAUSTIC + cStep;
+                if (caustic > 0.56 && neonMul > 0.05) {
+                  cellGlow[idx] = Math.min(255, Math.floor((caustic - 0.54) * 340 * neonMul));
+                }
+              } else {
+                const wStep = clamp(Math.floor(lum * 38), 0, 15);
+                cellColorIdx[idx] = PALETTE_GROUPS.WATER + wStep;
+              }
+            }
+          }
+        }
+
+        // Marine snow (drifting deep-sea plankton)
+        for (let i = 0; i < plankton.length; i++) {
+          const p = plankton[i];
+          const gx = Math.floor(p.x * cols);
+          const gy = Math.floor((p.y + Math.sin(t * 0.8 + p.phase) * 0.008) * rows);
+          if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
+            const idx = gy * cols + gx;
+            if (cellColorIdx[idx] < PALETTE_GROUPS.CAUSTIC + 6) {
+              const twinkle = 0.55 + 0.45 * Math.sin(t * 2.1 + p.phase);
+              cellCharCode[idx] = twinkle > 0.75 ? 42 : 46; // '*' or '.'
+              cellColorIdx[idx] = PALETTE_GROUPS.WATER + clamp(Math.floor(p.bright * twinkle * 15), 4, 15);
+            }
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // PASS 2: BACKGROUND FISH SCHOOLS (depth < 0.5, behind whale)
+        // ---------------------------------------------------------------------
+        drawFishSchools(t, false);
+
+        // ---------------------------------------------------------------------
+        // PASS 3: GIANT 3D VOLUMETRIC BLUE WHALE (BODY, PLEATS, FINS, FLUKES)
+        // ---------------------------------------------------------------------
+        for (let c = minCol; c <= maxCol; c++) {
+          const s = sArr[c];
+          if (s < -0.02 || s > 1.05) continue;
+
+          const spineY = spineYArr[c];
+          const topH = topProfArr[c];
+          const botH = botProfArr[c];
+          const nx = c * invCols;
+
+          // --- 3A. Far-side Pectoral Fin (subtle dark silhouette peeking below throat) ---
+          if (s > 0.25 && s < 0.43) {
+            const uFar = (s - 0.25) / 0.18;
+            const farCenterY = spineY + botH * 0.85 + uFar * whaleHalfH * (1.05 - pecBeat * 0.18);
+            const farThick = Math.sin(Math.pow(uFar, 0.75) * Math.PI) * whaleHalfH * 0.28;
+            const rStart = Math.max(0, Math.floor(farCenterY - farThick));
+            const rEnd = Math.min(rows - 1, Math.ceil(farCenterY + farThick));
+            for (let r = rStart; r <= rEnd; r++) {
+              const idx = r * cols + c;
+              cellCharCode[idx] = CHAR_RAMP.charCodeAt(6 + Math.floor((1 - uFar) * 4));
+              cellColorIdx[idx] = PALETTE_GROUPS.WHALE + 2;
+            }
+          }
+
+          // --- 3B. Main Volumetric Blue Whale Body ---
+          if (topH > 0.15 || botH > 0.15) {
+            const yTop = spineY - topH;
+            const yBot = spineY + botH;
+            const totalH = Math.max(0.5, yBot - yTop);
+            const midY = (yTop + yBot) * 0.5;
+            const halfH = totalH * 0.5;
+
+            const rStart = Math.max(0, Math.floor(yTop));
+            const rEnd = Math.min(rows - 1, Math.ceil(yBot));
+
+            for (let r = rStart; r <= rEnd; r++) {
+              const v = (r - midY) / halfH; // -1 (dorsal top) to +1 (ventral bottom)
+              if (v < -1.0 || v > 1.0) continue;
+
+              // Analytical cylindrical surface normal (ny: up/down, nz: toward camera)
+              const nz = Math.sqrt(Math.max(0.001, 1.0 - v * v));
+              const ny = v;
+
+              // Sunlight from above & slightly front-camera
+              let diffuse = clamp(-ny * 0.82 + nz * 0.46 + 0.12, 0, 1);
+
+              // Organic dappled blue-whale skin mottling on upper/mid flanks
+              const mottle =
+                0.5 + 0.5 * Math.sin(s * 42.0 + v * 7.5) * Math.cos(s * 27.0 - v * 11.0);
+              diffuse += (mottle - 0.5) * 0.11 * (1 - Math.abs(v) * 0.6);
+
+              // Caustic light ripples dancing across the whale's upper back!
+              const backExposure = smoothstep(0.15, -0.75, v);
+              const nyScreen = r * invRows;
+              const causticOnBack = backExposure > 0.01 ? computeCausticField(nx, nyScreen, t) * backExposure : 0;
+
+              // Distinct Ventral Throat Pleats (đường vân bụng) on lower jaw & belly
+              let pleatMod = 0;
+              if (s > 0.04 && s < 0.54 && v > 0.12) {
+                const pleatMask = smoothstep(0.12, 0.36, v) * smoothstep(0.54, 0.42, s) * smoothstep(0.04, 0.11, s);
+                // Parallel curved longitudinal grooves along the throat/belly
+                const groove = Math.sin((v - 0.12) * 30.0 - s * 4.5);
+                pleatMod = groove * 0.24 * pleatMask;
+                diffuse = clamp(diffuse * 0.82 + 0.08 + pleatMod, 0.06, 1);
+              }
+
+              // Subtle mouth / jaw line along the head (s = 0.01..0.22)
+              if (s > 0.01 && s < 0.22) {
+                const mouthV = 0.04 + 0.16 * Math.sin((s / 0.22) * Math.PI * 0.85);
+                const distMouth = Math.abs(v - mouthV);
+                if (distMouth < 0.085) {
+                  diffuse *= 0.35;
+                }
+              }
+
+              // Subtle eye dark socket + bright glint right behind jaw corner
+              let isEyeGlint = false;
+              if (s > 0.185 && s < 0.215 && v > -0.02 && v < 0.14) {
+                const dEye = Math.hypot((s - 0.20) * 48, (v - 0.06) * 14);
+                if (dEye < 0.55) {
+                  isEyeGlint = true;
+                } else if (dEye < 1.15) {
+                  diffuse *= 0.28;
+                }
+              }
+
+              // Soft ambient shadow cast onto belly just behind the pectoral fin
+              if (s > 0.27 && s < 0.46 && v > 0.18 && v < 0.78) {
+                const uSh = (s - 0.27) / 0.19;
+                const shCenter = 0.25 + uSh * 0.52;
+                const dSh = Math.abs(v - shCenter);
+                if (dSh < 0.22) {
+                  diffuse *= 0.68 + 0.32 * (dSh / 0.22);
+                }
+              }
+
+              // Electric Neon Cyan Rim-Light along the dorsal ridge & dorsal fin
+              const fresnel = Math.pow(1.0 - nz, 2.2);
+              const dorsalRim = (v < -0.58 ? fresnel * smoothstep(-0.55, -0.94, v) : 0) * neonMul;
+              const neonSignal = clamp(dorsalRim * 1.25 + causticOnBack * 0.72 * neonMul, 0, 1);
+
+              // Final luminance -> ASCII character index (dense chars for body volume)
+              const finalLum = clamp(diffuse * 0.76 + causticOnBack * 0.34 + dorsalRim * 0.38, 0.12, 1.0);
+              // Keep whale solid and readable even in shaded underside
+              let rampIdx = clamp(Math.floor(4 + finalLum * (RAMP_MAX - 4)), 4, RAMP_MAX);
+
+              // Use horizontal groove characters for deep ventral pleats for crisp tactile look
+              let chCode = CHAR_RAMP.charCodeAt(rampIdx);
+              if (pleatMod < -0.11) {
+                chCode = 61; // '='
+              } else if (pleatMod > 0.13 && v > 0.35) {
+                chCode = 45; // '-'
+              }
+
+              const idx = r * cols + c;
+              if (isEyeGlint) {
+                cellCharCode[idx] = 64; // '@'
+                cellColorIdx[idx] = PALETTE_GROUPS.NEON + 14;
+                cellGlow[idx] = Math.min(255, Math.floor(210 * neonMul));
+              } else if (neonSignal > 0.34) {
+                const nStep = clamp(Math.floor(((neonSignal - 0.32) / 0.68) * 15), 0, 15);
+                cellCharCode[idx] = chCode;
+                cellColorIdx[idx] = PALETTE_GROUPS.NEON + nStep;
+                cellGlow[idx] = Math.min(255, Math.floor(neonSignal * 235));
+              } else {
+                const bStep = clamp(Math.floor(finalLum * 19), 0, 19);
+                cellCharCode[idx] = chCode;
+                cellColorIdx[idx] = PALETTE_GROUPS.WHALE + bStep;
+              }
+            }
+          }
+
+          // --- 3C. Sweeping Tail Flukes (Horizontal Wing-like Tail with Dynamic Pitch) ---
+          if (s >= 0.85 && s <= 1.045) {
+            const uTail = (s - 0.85) / 0.195; // 0 (peduncle join) -> 1 (trailing tip)
+            // Fluke sweeps wide as it flares back, with central notch at uTail > 0.78
+            const wingSpan = Math.sin(Math.pow(clamp(uTail, 0, 1), 0.72) * Math.PI) * whaleHalfH * (1.25 + 0.55 * Math.abs(tailPitch));
+            const notchCut = uTail > 0.76 ? smoothstep(0.76, 1.0, uTail) * whaleHalfH * 0.58 : 0;
+
+            // Tilt upper & lower fluke lobes based on tail stroke direction
+            const lobeShift = tailPitch * whaleHalfH * 0.35 * uTail;
+            const rTop = Math.max(0, Math.floor(spineY - wingSpan + lobeShift));
+            const rBot = Math.min(rows - 1, Math.ceil(spineY + wingSpan + lobeShift));
+
+            for (let r = rTop; r <= rBot; r++) {
+              const dy = r - (spineY + lobeShift);
+              const absDy = Math.abs(dy);
+              // Carve the graceful central V-notch at the trailing edge of the tail
+              if (absDy < notchCut) continue;
+
+              const edgeDist = Math.abs(wingSpan - absDy);
+              const isEdge = edgeDist < 1.25 || uTail > 0.88;
+              const isUpperLobe = dy < 0;
+
+              let flukeLum = isUpperLobe ? (0.62 + 0.25 * (1 - uTail)) : (0.36 + 0.18 * (1 - uTail));
+              const idx = r * cols + c;
+
+              if (isEdge && neonMul > 0.08) {
+                const nStep = clamp(Math.floor((isUpperLobe ? 13 : 8) * Math.min(1, neonMul)), 2, 15);
+                cellCharCode[idx] = CHAR_RAMP.charCodeAt(clamp(Math.floor(12 + flukeLum * 7), 10, RAMP_MAX));
+                cellColorIdx[idx] = PALETTE_GROUPS.NEON + nStep;
+                cellGlow[idx] = Math.min(255, Math.floor((isUpperLobe ? 225 : 140) * neonMul));
+              } else {
+                const rampIdx = clamp(Math.floor(7 + flukeLum * 11), 6, RAMP_MAX - 1);
+                cellCharCode[idx] = CHAR_RAMP.charCodeAt(rampIdx);
+                cellColorIdx[idx] = PALETTE_GROUPS.WHALE + clamp(Math.floor(flukeLum * 19), 2, 19);
+              }
+            }
+          }
+
+          // --- 3D. Foreground Pectoral Fin (Vây ngực dài, uốn lượn mềm mại) ---
+          if (s >= 0.26 && s <= 0.48) {
+            const uFin = (s - 0.26) / 0.22; // 0 (shoulder) -> 1 (fin tip)
+            // Graceful curved wing sweeping downward & back, flexing gently with swim beat
+            const finDrop = Math.pow(uFin, 0.85) * whaleHalfH * (1.55 + pecBeat * 0.26);
+            const finCenterY = spineY + botH * 0.42 + finDrop;
+            const finThick = Math.sin(Math.pow(uFin, 0.65) * Math.PI) * whaleHalfH * 0.36;
+
+            if (finThick > 0.25) {
+              const rStart = Math.max(0, Math.floor(finCenterY - finThick));
+              const rEnd = Math.min(rows - 1, Math.ceil(finCenterY + finThick));
+              for (let r = rStart; r <= rEnd; r++) {
+                const fv = (r - finCenterY) / finThick; // -1 (top/leading edge) to +1 (bottom edge)
+                if (fv < -1 || fv > 1) continue;
+
+                const fnz = Math.sqrt(Math.max(0.01, 1 - fv * fv));
+                const finLum = clamp(0.42 - fv * 0.34 + fnz * 0.25, 0.16, 0.96);
+                const isLeadingEdge = fv < -0.58 || uFin > 0.84;
+
+                const idx = r * cols + c;
+                const rampIdx = clamp(Math.floor(6 + finLum * 13), 6, RAMP_MAX);
+                cellCharCode[idx] = CHAR_RAMP.charCodeAt(rampIdx);
+
+                if (isLeadingEdge && neonMul > 0.08) {
+                  const nStep = clamp(Math.floor((8 + (1 - Math.abs(fv)) * 7) * Math.min(1, neonMul)), 3, 15);
+                  cellColorIdx[idx] = PALETTE_GROUPS.NEON + nStep;
+                  cellGlow[idx] = Math.min(255, Math.floor(195 * neonMul));
+                } else {
+                  cellColorIdx[idx] = PALETTE_GROUPS.WHALE + clamp(Math.floor(finLum * 19), 3, 19);
+                }
+              }
+            }
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // PASS 4: FOREGROUND FISH SCHOOLS (depth >= 0.5, in front of whale)
+        // ---------------------------------------------------------------------
+        drawFishSchools(t, true);
+
+        // ---------------------------------------------------------------------
+        // PASS 5: RISING AIR BUBBLES (Bọt khí lung linh)
+        // ---------------------------------------------------------------------
+        for (let i = 0; i < bubbles.length; i++) {
+          const b = bubbles[i];
+          const sway = Math.sin(t * b.swayFreq + b.phase) * b.swayAmp;
+          const gx = Math.floor((b.x + sway) * cols);
+          const gy = Math.floor(b.y * rows);
+
+          if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
+            const idx = gy * cols + gx;
+            // Bubble character based on size: 'O', 'o', '°', '.'
+            let ch = 111; // 'o'
+            if (b.size > 0.84) ch = 79;       // 'O'
+            else if (b.size < 0.32) ch = 46;  // '.'
+            else if (b.size < 0.55) ch = 176; // '°'
+
+            cellCharCode[idx] = ch;
+            const cStep = clamp(Math.floor(b.depth * 7), 1, 7);
+            cellColorIdx[idx] = PALETTE_GROUPS.BUBBLE + cStep;
+
+            if (b.size > 0.5 && neonMul > 0.1) {
+              cellGlow[idx] = Math.min(255, Math.floor((110 + b.size * 110) * neonMul));
+            }
+          }
+        }
+
+        // ---------------------------------------------------------------------
+        // PASS 6: BUCKETED CANVAS DRAW (Ultra-fast batched fillText)
+        // ---------------------------------------------------------------------
+        // Link every populated cell into its color bin
+        for (let i = 0; i < maxCells; i++) {
+          const ci = cellColorIdx[i];
+          if (ci >= 0) {
+            binNext[i] = binHead[ci];
+            binHead[ci] = i;
+          }
+        }
+
+        // Clear canvases
+        ctx.clearRect(0, 0, viewW, viewH);
+        glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+
+        // Draw ASCII characters grouped by color palette index
+        for (let ci = 0; ci < TOTAL_COLORS; ci++) {
+          let idx = binHead[ci];
+          if (idx === -1) continue;
+
+          ctx.fillStyle = PALETTE[ci];
+          while (idx !== -1) {
+            const r = (idx / cols) | 0;
+            const c = idx - r * cols;
+            ctx.fillText(String.fromCharCode(cellCharCode[idx]), c * cellW, r * cellH);
+            idx = binNext[idx];
+          }
+        }
+
+        // Draw lightweight low-res neon bloom spots onto GPU-blurred glowCanvas
+        if (neonMul > 0.02) {
+          const gwCell = cellW * glowScale;
+          const ghCell = cellH * glowScale;
+          const stampW = Math.max(1.6, gwCell * 1.65);
+          const stampH = Math.max(1.6, ghCell * 1.45);
+
+          glowCtx.fillStyle = '#00f2ff';
+          for (let i = 0; i < maxCells; i++) {
+            const g = cellGlow[i];
+            if (g > 35) {
+              const r = (i / cols) | 0;
+              const c = i - r * cols;
+              glowCtx.globalAlpha = (g / 255) * 0.68;
+              glowCtx.fillRect(c * gwCell, r * ghCell, stampW, stampH);
+            }
+          }
+          glowCtx.globalAlpha = 1;
+        }
+      }
+
+      // Renders cohesive schools of tiny undulating fish
+      function drawFishSchools(t, foregroundOnly) {
+        for (let s = 0; s < fishSchools.length; s++) {
+          const sc = fishSchools[s];
+          const isFg = sc.depth >= 0.5;
+          if (isFg !== foregroundOnly) continue;
+
+          const baseY = sc.yBase + Math.sin(t * 0.9 + sc.wavePhase) * 0.045;
+          const colorIdx = PALETTE_GROUPS.FISH + clamp(Math.floor(sc.depth * 7), 1, 7);
+
+          for (let f = 0; f < sc.members.length; f++) {
+            const m = sc.members[f];
+            const fx = sc.x + m.ox + Math.cos(t * 1.7 + m.phase) * 0.008;
+            const fy = baseY + m.oy + Math.sin(t * 2.4 + m.phase + m.ox * 18) * 0.012;
+            const gx = Math.floor(fx * cols);
+            const gy = Math.floor(fy * rows);
+
+            if (gx >= 1 && gx < cols - 1 && gy >= 0 && gy < rows) {
+              const idx = gy * cols + gx;
+              const tailIdx = gy * cols + (gx - sc.dir);
+
+              // Tiny fish body + shimmering tail: e.g., "~>" or "<~"
+              cellCharCode[idx] = sc.dir > 0 ? 62 : 60; // '>' or '<'
+              cellColorIdx[idx] = colorIdx;
+
+              // Subtle tail flick
+              const shimmer = Math.sin(t * 5.0 + m.shimmer);
+              cellCharCode[tailIdx] = shimmer > 0 ? 126 : 45; // '~' or '-'
+              cellColorIdx[tailIdx] = Math.max(PALETTE_GROUPS.FISH, colorIdx - 2);
+
+              if (isFg && shimmer > 0.72 && state.neonIntensity > 0.1) {
+                cellGlow[idx] = Math.min(255, Math.floor(115 * state.neonIntensity));
+              }
+            }
+          }
+        }
+      }
+
+      /* =========================================================================
+         7. RESPONSIVE GRID SIZING & DPR MANAGEMENT
+         ========================================================================= */
+      function resizeGrid() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // Map density slider (1..5) to crisp monospace font size (13px..7.5px)
+        const baseFont = lerp(13.2, 7.6, (state.densityLevel - 1) / 4);
+        // Slightly adapt for compact mobile screens so whale stays majestic & smooth
+        fontSize = viewW < 640 ? Math.max(8.0, baseFont * 0.92) : baseFont;
+
+        asciiCanvas.width = Math.floor(viewW * dpr);
+        asciiCanvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        ctx.font = `600 ${fontSize}px "Consolas", "SFMono-Regular", "Courier New", monospace`;
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+
+        // Measure exact monospace character advance
+        const metrics = ctx.measureText('M');
+        cellW = Math.max(4.5, metrics.width * 0.96);
+        cellH = Math.max(7.2, fontSize * 1.06);
+
+        cols = Math.max(48, Math.ceil(viewW / cellW));
+        rows = Math.max(28, Math.ceil(viewH / cellH));
+
+        // Low-resolution bloom canvas (1/4 viewport size)
+        glowCanvas.width = Math.max(64, Math.floor(viewW * glowScale));
+        glowCanvas.height = Math.max(64, Math.floor(viewH * glowScale));
+
+        allocateBuffers();
+        ensureWhaleArrays();
+
+        gridInfo.textContent = `Lưới: ${cols} × ${rows}`;
+      }
+
+      /* =========================================================================
+         8. UI CONTROLS & INTERACTION BINDINGS
+         ========================================================================= */
+      const togglePanelBtn = document.getElementById('togglePanelBtn');
+      const toggleBtnText = document.getElementById('toggleBtnText');
+      const controlPanel = document.getElementById('controlPanel');
+      const speedSlider = document.getElementById('speedSlider');
+      const speedValue = document.getElementById('speedValue');
+      const densitySlider = document.getElementById('densitySlider');
+      const densityValue = document.getElementById('densityValue');
+      const glowSlider = document.getElementById('glowSlider');
+      const glowValue = document.getElementById('glowValue');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      function getDensityLabel(val) {
+        if (val < 1.8) return 'Cổ điển';
+        if (val < 2.8) return 'Vừa';
+        if (val < 3.9) return 'Cao';
+        return 'Siêu mịn';
+      }
+
+      function syncUI() {
+        speedSlider.value = state.swimSpeed;
+        speedValue.textContent = `${state.swimSpeed.toFixed(2).replace(/\.00$/, '.0')}x`;
+
+        densitySlider.value = state.densityLevel;
+        densityValue.textContent = getDensityLabel(state.densityLevel);
+
+        glowSlider.value = state.neonIntensity;
+        glowValue.textContent = `${Math.round(state.neonIntensity * 100)}%`;
+        glowCanvas.style.opacity = (0.75 * Math.min(1.25, state.neonIntensity)).toFixed(2);
+
+        pauseBtn.textContent = state.paused ? 'Tiếp tục' : 'Tạm dừng';
+      }
+
+      function setPanelOpen(open) {
+        controlPanel.classList.toggle('collapsed', !open);
+        togglePanelBtn.setAttribute('aria-expanded', String(open));
+        toggleBtnText.textContent = open ? 'Ẩn bảng' : 'Điều khiển';
+      }
+
+      togglePanelBtn.addEventListener('click', () => {
+        const isCollapsed = controlPanel.classList.contains('collapsed');
+        setPanelOpen(isCollapsed);
+      });
+
+      speedSlider.addEventListener('input', (e) => {
+        state.swimSpeed = parseFloat(e.target.value);
+        syncUI();
+      });
+
+      densitySlider.addEventListener('input', (e) => {
+        state.densityLevel = parseFloat(e.target.value);
+        syncUI();
+        resizeGrid();
+      });
+
+      glowSlider.addEventListener('input', (e) => {
+        state.neonIntensity = parseFloat(e.target.value);
+        syncUI();
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        state.paused = !state.paused;
+        syncUI();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state.swimSpeed = 1.0;
+        state.densityLevel = 3.25;
+        state.neonIntensity = 1.0;
+        state.paused = false;
+        syncUI();
+        resizeGrid();
+      });
+
+      // Tap or click anywhere on the ocean to release a gentle burst of bubbles
+      asciiCanvas.addEventListener('pointerdown', (e) => {
+        spawnBubbleBurst(e.clientX, e.clientY);
+      });
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resizeGrid, 80);
+      });
+
+      /* =========================================================================
+         9. ANIMATION LOOP (60FPS RAF)
+         ========================================================================= */
+      function animate(timestamp) {
+        requestAnimationFrame(animate);
+
+        if (!lastTimestamp) lastTimestamp = timestamp;
+        const rawDt = (timestamp - lastTimestamp) / 1000;
+        lastTimestamp = timestamp;
+        const dt = Math.min(rawDt, 0.05); // Prevent large jump after tab switch
+
+        // FPS telemetry
+        fpsFrames++;
+        fpsAccum += rawDt;
+        if (fpsAccum >= 0.5) {
+          const fps = Math.round(fpsFrames / fpsAccum);
+          fpsBadge.textContent = `${Math.min(120, fps)} FPS`;
+          fpsFrames = 0;
+          fpsAccum = 0;
+        }
+
+        if (!state.paused) {
+          updateSimulation(dt);
+        }
+        renderFrame();
+      }
+
+      // Initialize everything cleanly on window load
+      window.onload = function () {
+        initOceanLife();
+        syncUI();
+        resizeGrid();
+        // Start collapsed on small mobile screens for unobstructed view
+        setPanelOpen(window.innerWidth >= 768);
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
 </body>
 </html>
