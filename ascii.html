@@ -261,6 +261,39 @@
       color: #a6ffff;
     }
 
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(3, 20, 38, 0.72);
+      border: 1px solid rgba(0, 240, 255, 0.16);
+    }
+
+    .mode-btn {
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #96cce0;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .mode-btn:hover {
+      color: #dcfaff;
+    }
+
+    .mode-btn.active {
+      background: rgba(0, 195, 230, 0.24);
+      border-color: rgba(0, 240, 255, 0.5);
+      color: #b4ffff;
+      box-shadow: 0 0 10px rgba(0, 240, 255, 0.18);
+    }
+
     .panel-footer {
       display: flex;
       align-items: center;
@@ -331,6 +364,16 @@
         <input id="glowSlider" type="range" min="0" max="1.5" step="0.05" value="1.0" />
       </div>
 
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Chế độ chạm</span>
+        </div>
+        <div class="mode-switch" role="group" aria-label="Chế độ chạm màn hình">
+          <button id="modeBubbleBtn" class="mode-btn active" type="button">Tạo bọt khí</button>
+          <button id="modeFishBtn" class="mode-btn" type="button">Tạo đàn cá nhỏ</button>
+        </div>
+      </div>
+
       <div class="action-row">
         <button id="pauseBtn" class="action-btn primary" type="button">Tạm dừng</button>
         <button id="resetBtn" class="action-btn" type="button">Mặc định</button>
@@ -338,7 +381,7 @@
 
       <div class="panel-footer">
         <span id="gridInfo">Lưới: -- × --</span>
-        <span>Chạm để tạo bọt</span>
+        <span id="tapHint">Chạm để tạo bọt khí</span>
       </div>
     </aside>
   </div>
@@ -359,8 +402,9 @@
         densityLevel: 3.25, // 1 (coarse ~13px) to 5 (ultra-fine ~7.5px)
         neonIntensity: 1.0,
         paused: false,
+        tapMode: 'bubble', // 'bubble' | 'fish'
         simTime: 0,
-        whaleProgress: 0.28 // Starts partially on-screen for immediate visual impact
+        whaleProgress: 0.26 // 0..1 across full off-left to completely off-right span
       };
 
       // Canvas & Rendering Contexts
@@ -584,25 +628,87 @@
         }
       }
 
+      function spawnFishSchool(clientX, clientY) {
+        const nx = clamp(clientX / Math.max(1, viewW), 0.02, 0.98);
+        const ny = clamp(clientY / Math.max(1, viewH), 0.08, 0.92);
+
+        // Keep total schools bounded for steady 60fps
+        if (fishSchools.length >= 10) {
+          fishSchools.splice(4, 1);
+        }
+
+        const count = 7 + Math.floor(Math.random() * 4); // 7 to 10 tiny fish
+        const dir = Math.random() < 0.65 ? 1 : -1;
+        const depth = 0.58 + Math.random() * 0.37; // Crisp foreground/midground depth
+        const members = [];
+
+        for (let f = 0; f < count; f++) {
+          // Graceful V / teardrop schooling formation
+          const row = Math.floor(f / 2);
+          const side = f % 2 === 0 ? 1 : -1;
+          const ox = -dir * (row * 0.014 + Math.random() * 0.012);
+          const oy = side * (0.008 + row * 0.007) + (Math.random() - 0.5) * 0.012;
+          members.push({
+            ox,
+            oy,
+            phase: Math.random() * Math.PI * 2,
+            shimmer: Math.random() * Math.PI * 2
+          });
+        }
+
+        fishSchools.push({
+          x: nx,
+          yBase: ny,
+          speed: 0.052 + Math.random() * 0.028,
+          depth,
+          dir,
+          wavePhase: Math.random() * Math.PI * 2,
+          members
+        });
+      }
+
       /* =========================================================================
          4. ANALYTICAL 3D VOLUMETRIC BLUE WHALE GEOMETRY
             Evaluates spine undulation, anatomical silhouette, pectoral fins,
             dorsal fin, ventral throat pleats, and 3D lighting per ASCII cell.
          ========================================================================= */
-      // Precomputed per-column whale spine cache (computed once per frame!)
-      let spineYArr = new Float32Array(1);
-      let spineSlopeArr = new Float32Array(1);
-      let topProfArr = new Float32Array(1);
-      let botProfArr = new Float32Array(1);
-      let sArr = new Float32Array(1);
+      // Upper dorsal silhouette of a Blue Whale (s = 0 snout -> s = 0.90 peduncle root)
+      function whaleTopProfile(s) {
+        if (s <= 0 || s >= 0.91) return 0;
+        // Sleek elongated rostrum rising gently to broad back, tapering smoothly into peduncle
+        let h = 0;
+        if (s < 0.28) {
+          h = Math.pow(s / 0.28, 0.52) * 0.86;
+        } else if (s < 0.64) {
+          const u = (s - 0.28) / 0.36;
+          h = 0.86 - 0.24 * Math.pow(u, 1.32);
+        } else {
+          // Smooth muscular caudal peduncle tapering cleanly into fluke root
+          const u = (s - 0.64) / 0.27;
+          h = 0.62 * Math.pow(Math.max(0, 1 - u), 1.55) + 0.11 * (1 - u * 0.55);
+        }
 
-      function ensureWhaleArrays() {
-        if (spineYArr.length < cols) {
-          spineYArr = new Float32Array(cols);
-          spineSlopeArr = new Float32Array(cols);
-          topProfArr = new Float32Array(cols);
-          botProfArr = new Float32Array(cols);
-          sArr = new Float32Array(cols);
+        // Characteristic small falcate dorsal fin set far back (s ~ 0.67..0.755)
+        if (s > 0.67 && s < 0.755) {
+          const df = (s - 0.67) / 0.085;
+          const fin = Math.sin(Math.pow(df, 0.72) * Math.PI) * 0.28;
+          h += fin;
+        }
+        return h;
+      }
+
+      // Lower ventral silhouette of a Blue Whale (deep rorqual throat pouch -> sleek peduncle)
+      function whaleBottomProfile(s) {
+        if (s <= 0 || s >= 0.91) return 0;
+        if (s < 0.30) {
+          // Deep sweeping lower jaw & expandable throat pleats
+          return Math.pow(s / 0.30, 0.68) * 1.05;
+        } else if (s < 0.62) {
+          const u = (s - 0.30) / 0.32;
+          return 1.05 - 0.56 * Math.pow(u, 1.25);
+        } else {
+          const u = (s - 0.62) / 0.29;
+          return 0.49 * Math.pow(Math.max(0, 1 - u), 1.6) + 0.10 * (1 - u * 0.55);
         }
       }
 
@@ -680,11 +786,10 @@
         const speed = state.swimSpeed;
         state.simTime += dt * speed;
 
-        // Endless left-to-right whale swimming loop
-        // whaleProgress goes from -0.45 (fully off left) to 1.48 (fully off right)
-        state.whaleProgress += dt * 0.068 * speed;
-        if (state.whaleProgress > 1.48) {
-          state.whaleProgress = -0.45;
+        // Endless left-to-right whale swimming loop (normalized 0..1 across full off-screen bounds)
+        state.whaleProgress += dt * 0.036 * speed;
+        if (state.whaleProgress >= 1.0) {
+          state.whaleProgress -= 1.0;
         }
 
         // Update bubbles
@@ -736,8 +841,10 @@
         const whaleLenCols = Math.max(46, Math.min(cols * 0.68, rows * 1.45 * charAspect));
         const whaleHalfH = (whaleLenCols / charAspect) * 0.115; // realistic slender blue whale proportion
 
-        // Head (snout) X coordinate in grid columns
-        const headX = state.whaleProgress * cols + whaleLenCols * 0.15;
+        // Exact travel bounds: snout enters from outside left edge, tail tip exits completely past right edge
+        const startHeadX = -whaleLenCols * 0.08;
+        const endHeadX = cols + whaleLenCols * 1.18;
+        const headX = lerp(startHeadX, endHeadX, state.whaleProgress);
         const baseY = rows * 0.50 + Math.sin(t * 0.42) * rows * 0.035;
 
         // Sinusoidal spine undulation parameters
@@ -747,14 +854,14 @@
 
         // Precompute whale spine & silhouette per column
         ensureWhaleArrays();
-        const minCol = Math.max(0, Math.floor(headX - whaleLenCols * 1.07));
+        const minCol = Math.max(0, Math.floor(headX - whaleLenCols * 1.12));
         const maxCol = Math.min(cols - 1, Math.ceil(headX + whaleLenCols * 0.05));
 
         for (let c = minCol; c <= maxCol; c++) {
           const s = (headX - c) / whaleLenCols;
           sArr[c] = s;
-          if (s >= -0.03 && s <= 1.06) {
-            const sc = clamp(s, 0, 1.06);
+          if (s >= -0.03 && s <= 1.10) {
+            const sc = clamp(s, 0, 1.10);
             const env = 0.07 + 0.93 * Math.pow(sc, 1.62);
             const phase = waveK * sc - waveOmega * t;
             spineYArr[c] = baseY + waveAmp * env * Math.sin(phase);
@@ -771,9 +878,10 @@
           }
         }
 
-        // Precompute tail beat phase for fluke projection
-        const tailPhase = waveK * 0.96 - waveOmega * t;
-        const tailPitch = Math.cos(tailPhase); // -1..1 as tail sweeps up/down
+        // Precompute phase-lagged tail beat pitch & roll for realistic 3D crescent flukes
+        const tailPhase = waveK * 0.94 - waveOmega * t;
+        const tailPitch = Math.cos(tailPhase - 0.52); // natural hydrodynamic phase lag
+        const tailRoll = Math.sin(tailPhase - 0.25) * 0.18;
 
         // Pectoral fin gentle rowing oscillation
         const pecBeat = Math.sin(waveK * 0.30 - waveOmega * t - 0.85);
@@ -843,7 +951,7 @@
         // ---------------------------------------------------------------------
         for (let c = minCol; c <= maxCol; c++) {
           const s = sArr[c];
-          if (s < -0.02 || s > 1.05) continue;
+          if (s < -0.02 || s > 1.09) continue;
 
           const spineY = spineYArr[c];
           const topH = topProfArr[c];
@@ -948,63 +1056,63 @@
 
               // Use horizontal groove characters for deep ventral pleats for crisp tactile look
               let chCode = CHAR_RAMP.charCodeAt(rampIdx);
-              if (pleatMod < -0.11) {
-                chCode = 61; // '='
-              } else if (pleatMod > 0.13 && v > 0.35) {
-                chCode = 45; // '-'
-              }
+          // --- 3C. Graceful 3D Crescent Tail Flukes (Cánh đuôi chẻ trăng lưỡi liềm) ---
+          if (s >= 0.855 && s <= 1.075) {
+            // Smoothly anchor fluke to peduncle centerline with natural pitch sweep
+            const flukeCenterY = spineY + tailPitch * whaleHalfH * 0.18 * (s - 0.86) * 5.0;
+            const baseSpan = whaleHalfH * (1.58 + 0.34 * Math.abs(tailPitch));
+            const upperSpan = baseSpan * (1.0 + tailPitch * 0.18 + tailRoll);
+            const lowerSpan = baseSpan * (1.0 - tailPitch * 0.18 - tailRoll);
 
-              const idx = r * cols + c;
-              if (isEyeGlint) {
-                cellCharCode[idx] = 64; // '@'
-                cellColorIdx[idx] = PALETTE_GROUPS.NEON + 14;
-                cellGlow[idx] = Math.min(255, Math.floor(210 * neonMul));
-              } else if (neonSignal > 0.34) {
-                const nStep = clamp(Math.floor(((neonSignal - 0.32) / 0.68) * 15), 0, 15);
-                cellCharCode[idx] = chCode;
-                cellColorIdx[idx] = PALETTE_GROUPS.NEON + nStep;
-                cellGlow[idx] = Math.min(255, Math.floor(neonSignal * 235));
-              } else {
-                const bStep = clamp(Math.floor(finalLum * 19), 0, 19);
-                cellCharCode[idx] = chCode;
-                cellColorIdx[idx] = PALETTE_GROUPS.WHALE + bStep;
-              }
-            }
-          }
-
-          // --- 3C. Sweeping Tail Flukes (Horizontal Wing-like Tail with Dynamic Pitch) ---
-          if (s >= 0.85 && s <= 1.045) {
-            const uTail = (s - 0.85) / 0.195; // 0 (peduncle join) -> 1 (trailing tip)
-            // Fluke sweeps wide as it flares back, with central notch at uTail > 0.78
-            const wingSpan = Math.sin(Math.pow(clamp(uTail, 0, 1), 0.72) * Math.PI) * whaleHalfH * (1.25 + 0.55 * Math.abs(tailPitch));
-            const notchCut = uTail > 0.76 ? smoothstep(0.76, 1.0, uTail) * whaleHalfH * 0.58 : 0;
-
-            // Tilt upper & lower fluke lobes based on tail stroke direction
-            const lobeShift = tailPitch * whaleHalfH * 0.35 * uTail;
-            const rTop = Math.max(0, Math.floor(spineY - wingSpan + lobeShift));
-            const rBot = Math.min(rows - 1, Math.ceil(spineY + wingSpan + lobeShift));
+            const rTop = Math.max(0, Math.floor(flukeCenterY - upperSpan - 1));
+            const rBot = Math.min(rows - 1, Math.ceil(flukeCenterY + lowerSpan + 1));
 
             for (let r = rTop; r <= rBot; r++) {
-              const dy = r - (spineY + lobeShift);
-              const absDy = Math.abs(dy);
-              // Carve the graceful central V-notch at the trailing edge of the tail
-              if (absDy < notchCut) continue;
-
-              const edgeDist = Math.abs(wingSpan - absDy);
-              const isEdge = edgeDist < 1.25 || uTail > 0.88;
+              const dy = r - flukeCenterY;
               const isUpperLobe = dy < 0;
+              const lobeSpan = isUpperLobe ? upperSpan : lowerSpan;
+              const w = Math.abs(dy) / Math.max(0.5, lobeSpan); // 0 (center notch) -> 1 (crescent tip)
+              if (w > 1.0) continue;
 
-              let flukeLum = isUpperLobe ? (0.62 + 0.25 * (1 - uTail)) : (0.36 + 0.18 * (1 - uTail));
+              // Crescent leading edge sweeps gracefully backward from peduncle to tip
+              const sLead = 0.862 + 0.185 * Math.pow(w, 1.38);
+              // Trailing edge forms a crisp central V-notch at w=0 and meets tip smoothly
+              const vNotch = 0.048 * Math.exp(-w * 7.8);
+              const sTrail = 0.996 - vNotch + 0.062 * Math.pow(w, 1.55);
+
+              if (s < sLead || s > sTrail) continue;
+
+              const chordLen = Math.max(0.008, sTrail - sLead);
+              const chordT = (s - sLead) / chordLen; // 0 (leading edge) -> 1 (trailing edge)
+
+              // 3D airfoil cross-section normal for realistic curvature & depth shading
+              const thickness = Math.sin(chordT * Math.PI);
+              const nz = Math.sqrt(Math.max(0.05, thickness));
+              const lobeTilt = isUpperLobe ? (0.42 + tailPitch * 0.25) : (-0.28 + tailPitch * 0.22);
+              const nyScreen = r * invRows;
+              const causticTail = isUpperLobe ? computeCausticField(nx, nyScreen, t) * 0.48 : 0;
+
+              let flukeLum = clamp(
+                0.34 + lobeTilt * 0.38 + (1.0 - chordT) * 0.22 + nz * 0.16 + causticTail,
+                0.15,
+                0.98
+              );
+
+              // Smooth neon cyan rim along leading edge, crescent tips, and trailing edge
+              const leadEdge = smoothstep(0.24, 0.0, chordT);
+              const trailEdge = smoothstep(0.78, 1.0, chordT);
+              const tipEdge = smoothstep(0.76, 1.0, w);
+              const rimFactor = clamp(Math.max(leadEdge * 1.05, tipEdge * 1.1, trailEdge * 0.65) * neonMul, 0, 1);
+
               const idx = r * cols + c;
+              const rampIdx = clamp(Math.floor(6 + flukeLum * (RAMP_MAX - 6)), 6, RAMP_MAX);
+              cellCharCode[idx] = CHAR_RAMP.charCodeAt(rampIdx);
 
-              if (isEdge && neonMul > 0.08) {
-                const nStep = clamp(Math.floor((isUpperLobe ? 13 : 8) * Math.min(1, neonMul)), 2, 15);
-                cellCharCode[idx] = CHAR_RAMP.charCodeAt(clamp(Math.floor(12 + flukeLum * 7), 10, RAMP_MAX));
+              if (rimFactor > 0.32) {
+                const nStep = clamp(Math.floor(((rimFactor - 0.28) / 0.72) * 15), 2, 15);
                 cellColorIdx[idx] = PALETTE_GROUPS.NEON + nStep;
-                cellGlow[idx] = Math.min(255, Math.floor((isUpperLobe ? 225 : 140) * neonMul));
+                cellGlow[idx] = Math.min(255, Math.floor((isUpperLobe ? 235 : 165) * rimFactor));
               } else {
-                const rampIdx = clamp(Math.floor(7 + flukeLum * 11), 6, RAMP_MAX - 1);
-                cellCharCode[idx] = CHAR_RAMP.charCodeAt(rampIdx);
                 cellColorIdx[idx] = PALETTE_GROUPS.WHALE + clamp(Math.floor(flukeLum * 19), 2, 19);
               }
             }
@@ -1217,6 +1325,9 @@
       const densityValue = document.getElementById('densityValue');
       const glowSlider = document.getElementById('glowSlider');
       const glowValue = document.getElementById('glowValue');
+      const modeBubbleBtn = document.getElementById('modeBubbleBtn');
+      const modeFishBtn = document.getElementById('modeFishBtn');
+      const tapHint = document.getElementById('tapHint');
       const pauseBtn = document.getElementById('pauseBtn');
       const resetBtn = document.getElementById('resetBtn');
 
@@ -1237,6 +1348,11 @@
         glowSlider.value = state.neonIntensity;
         glowValue.textContent = `${Math.round(state.neonIntensity * 100)}%`;
         glowCanvas.style.opacity = (0.75 * Math.min(1.25, state.neonIntensity)).toFixed(2);
+
+        const isBubble = state.tapMode === 'bubble';
+        modeBubbleBtn.classList.toggle('active', isBubble);
+        modeFishBtn.classList.toggle('active', !isBubble);
+        tapHint.textContent = isBubble ? 'Chạm để tạo bọt khí' : 'Chạm để tạo đàn cá nhỏ';
 
         pauseBtn.textContent = state.paused ? 'Tiếp tục' : 'Tạm dừng';
       }
@@ -1268,6 +1384,16 @@
         syncUI();
       });
 
+      modeBubbleBtn.addEventListener('click', () => {
+        state.tapMode = 'bubble';
+        syncUI();
+      });
+
+      modeFishBtn.addEventListener('click', () => {
+        state.tapMode = 'fish';
+        syncUI();
+      });
+
       pauseBtn.addEventListener('click', () => {
         state.paused = !state.paused;
         syncUI();
@@ -1277,14 +1403,19 @@
         state.swimSpeed = 1.0;
         state.densityLevel = 3.25;
         state.neonIntensity = 1.0;
+        state.tapMode = 'bubble';
         state.paused = false;
         syncUI();
         resizeGrid();
       });
 
-      // Tap or click anywhere on the ocean to release a gentle burst of bubbles
+      // Tap or click anywhere on the ocean to spawn bubbles or a mini fish school
       asciiCanvas.addEventListener('pointerdown', (e) => {
-        spawnBubbleBurst(e.clientX, e.clientY);
+        if (state.tapMode === 'fish') {
+          spawnFishSchool(e.clientX, e.clientY);
+        } else {
+          spawnBubbleBurst(e.clientX, e.clientY);
+        }
       });
 
       let resizeTimer = null;
