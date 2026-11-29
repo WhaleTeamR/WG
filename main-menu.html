@@ -431,7 +431,7 @@
     </style>
 </head>
 <body>
-
+<div id="ocean-stage" style="position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden; z-index: -1; pointer-events: none;"></div>
 <div class="header-actions">
 
     <!-- 1. LOGIN -->
@@ -665,6 +665,24 @@
             });
         });
     </script>
+<script type="module">
+    import { createBlueWhaleAscii3D } from './blueWhaleAscii3D.js';
 
+    const container = document.getElementById('ocean-stage');
+    if (container && typeof createBlueWhaleAscii3D === 'function') {
+        const whaleScene = createBlueWhaleAscii3D(container, {
+            fontSize: 10,
+            speed: 1.0,
+            neonIntensity: 1.15,
+            glow: true
+        });
+
+        window.addEventListener('beforeunload', () => {
+            if (whaleScene && typeof whaleScene.destroy === 'function') {
+                whaleScene.destroy();
+            }
+        });
+    }
+</script>
 </body>
 </html>
