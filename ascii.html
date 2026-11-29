@@ -3,110 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Cá Voi Xanh Đại Dương — Nghệ Thuật ASCII Động</title>
+  <title>Cá Voi Xanh 3D — Nghệ Thuật Ký Tự ASCII Đại Dương</title>
   <style>
-    /* =========================================================================
-       RESET & FULLSCREEN ABYSSAL OCEAN STAGE
-       ========================================================================= */
-    *, *::before, *::after {
+    * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #000308;
-      color: #d6f5ff;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
+      background: #010812;
+      color: #d7f6ff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       user-select: none;
       -webkit-user-select: none;
     }
 
-    #stage {
-      position: fixed;
-      inset: 0;
+    #oceanCanvas {
+      display: block;
       width: 100vw;
       height: 100vh;
-      overflow: hidden;
-      /* Deep mysterious ocean vertical gradient */
-      background:
-        radial-gradient(ellipse 85% 48% at 50% -8%, rgba(8, 56, 98, 0.58) 0%, rgba(2, 18, 36, 0.25) 46%, rgba(0, 3, 8, 0) 80%),
-        linear-gradient(180deg, #021224 0%, #010a16 32%, #00050d 72%, #000206 100%);
-    }
-
-    /* Main crisp ASCII canvas */
-    #asciiCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
       cursor: crosshair;
+      touch-action: none;
     }
 
-    /* Hardware-accelerated offscreen bloom layer for zero-lag 60fps neon glow */
-    #glowCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      pointer-events: none;
-      mix-blend-mode: screen;
-      filter: blur(9px) saturate(1.35);
-      opacity: 0.75;
-      will-change: opacity;
-    }
-
-    /* Subtle cinematic vignette */
-    #vignette {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0) 56%, rgba(0, 2, 7, 0.72) 100%);
-    }
-
-    /* =========================================================================
-       MINIMALIST FLOATING GLASS CONTROL PANEL (TOP-RIGHT)
-       ========================================================================= */
-    .ui-shell {
+    /* Nút bật/tắt bảng điều khiển */
+    .ui-anchor {
       position: fixed;
-      top: 16px;
-      right: 16px;
+      top: 14px;
+      right: 14px;
       z-index: 20;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 10px;
-      max-width: calc(100vw - 32px);
+      gap: 8px;
+      pointer-events: none;
     }
 
     .toggle-btn {
+      pointer-events: auto;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 14px;
+      gap: 7px;
+      padding: 8px 13px;
       border-radius: 999px;
-      border: 1px solid rgba(0, 240, 255, 0.28);
-      background: rgba(2, 14, 28, 0.72);
-      color: #c8f7ff;
-      font-size: 13px;
-      font-weight: 500;
+      border: 1px solid rgba(56, 232, 255, 0.34);
+      background: rgba(3, 18, 34, 0.72);
+      color: #baf6ff;
+      font-size: 12.5px;
+      font-weight: 600;
       letter-spacing: 0.2px;
       cursor: pointer;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(120, 245, 255, 0.12);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), 0 0 12px rgba(0, 224, 255, 0.12);
       transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
     }
 
     .toggle-btn:hover {
-      background: rgba(4, 24, 46, 0.85);
-      border-color: rgba(0, 240, 255, 0.55);
+      background: rgba(6, 30, 54, 0.86);
+      border-color: rgba(88, 244, 255, 0.65);
     }
 
     .toggle-btn:active {
@@ -117,86 +77,88 @@
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #00f0ff;
-      box-shadow: 0 0 8px #00f0ff;
+      background: #24f2ff;
+      box-shadow: 0 0 8px #24f2ff;
     }
 
+    /* Bảng điều khiển nhỏ gọn */
     .control-panel {
+      pointer-events: auto;
       width: 268px;
-      padding: 16px;
-      border-radius: 16px;
-      border: 1px solid rgba(0, 240, 255, 0.22);
-      background: rgba(2, 12, 24, 0.76);
+      padding: 14px 15px 15px;
+      border-radius: 14px;
+      border: 1px solid rgba(56, 232, 255, 0.26);
+      background: rgba(2, 14, 28, 0.78);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(140, 248, 255, 0.1);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      transform-origin: top right;
-      transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(120, 245, 255, 0.1);
+      transition: opacity 0.24s ease, transform 0.24s ease, visibility 0.24s ease;
     }
 
     .control-panel.collapsed {
       opacity: 0;
-      transform: translateY(-8px) scale(0.96);
+      transform: translateY(-8px) scale(0.97);
       visibility: hidden;
       pointer-events: none;
     }
 
     .panel-header {
       display: flex;
-      align-items: center;
       justify-content: space-between;
-      padding-bottom: 10px;
-      border-bottom: 1px solid rgba(0, 240, 255, 0.12);
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(72, 218, 255, 0.15);
     }
 
     .panel-title {
       font-size: 13px;
-      font-weight: 600;
-      color: #e6fbff;
+      font-weight: 700;
+      color: #8df5ff;
       letter-spacing: 0.3px;
     }
 
-    .panel-badge {
-      font-family: "Consolas", "Courier New", monospace;
+    .fps-badge {
+      font-family: Consolas, "Courier New", monospace;
       font-size: 11px;
-      color: #4df9ff;
-      background: rgba(0, 240, 255, 0.1);
-      border: 1px solid rgba(0, 240, 255, 0.22);
-      padding: 2px 7px;
-      border-radius: 999px;
+      color: #5ee6ff;
+      background: rgba(0, 224, 255, 0.1);
+      border: 1px solid rgba(0, 224, 255, 0.22);
+      padding: 2px 6px;
+      border-radius: 6px;
     }
 
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+    .ctrl-group {
+      margin-bottom: 13px;
     }
 
-    .control-label-row {
+    .ctrl-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .ctrl-label {
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: center;
       font-size: 12px;
-      color: #a8d8ea;
+      color: #b7e4f2;
+      margin-bottom: 6px;
     }
 
-    .control-value {
-      font-family: "Consolas", "Courier New", monospace;
+    .ctrl-value {
+      font-family: Consolas, "Courier New", monospace;
       font-size: 11.5px;
-      color: #7df9ff;
+      color: #3bf4ff;
+      font-weight: 600;
     }
 
-    /* Custom minimal range slider */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
       height: 5px;
       border-radius: 999px;
-      background: rgba(25, 84, 122, 0.45);
+      background: linear-gradient(90deg, rgba(16, 118, 158, 0.55), rgba(34, 238, 255, 0.72));
       outline: none;
       cursor: pointer;
     }
@@ -207,245 +169,386 @@
       width: 15px;
       height: 15px;
       border-radius: 50%;
-      background: #00f0ff;
-      border: 2px solid #021224;
+      background: #9bfaff;
+      border: 2px solid #04253b;
       box-shadow: 0 0 10px rgba(0, 240, 255, 0.85);
-      transition: transform 0.15s ease;
+      cursor: pointer;
+      transition: transform 0.12s ease;
     }
 
     input[type="range"]::-webkit-slider-thumb:hover {
-      transform: scale(1.15);
+      transform: scale(1.14);
     }
 
     input[type="range"]::-moz-range-thumb {
       width: 15px;
       height: 15px;
       border-radius: 50%;
-      background: #00f0ff;
-      border: 2px solid #021224;
+      background: #9bfaff;
+      border: 2px solid #04253b;
       box-shadow: 0 0 10px rgba(0, 240, 255, 0.85);
       cursor: pointer;
-    }
-
-    .action-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      padding-top: 2px;
-    }
-
-    .action-btn {
-      padding: 8px 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(0, 240, 255, 0.22);
-      background: rgba(6, 36, 64, 0.55);
-      color: #d6f7ff;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
-    }
-
-    .action-btn:hover {
-      background: rgba(10, 56, 94, 0.78);
-      border-color: rgba(0, 240, 255, 0.5);
-    }
-
-    .action-btn:active {
-      transform: scale(0.97);
-    }
-
-    .action-btn.primary {
-      background: rgba(0, 178, 214, 0.22);
-      border-color: rgba(0, 240, 255, 0.45);
-      color: #a6ffff;
     }
 
     .mode-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 6px;
-      padding: 3px;
-      border-radius: 10px;
-      background: rgba(3, 20, 38, 0.72);
-      border: 1px solid rgba(0, 240, 255, 0.16);
+      margin-top: 4px;
     }
 
     .mode-btn {
-      padding: 6px 8px;
-      border-radius: 7px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: #96cce0;
+      padding: 8px 6px;
+      border-radius: 9px;
+      border: 1px solid rgba(68, 208, 242, 0.22);
+      background: rgba(6, 28, 48, 0.6);
+      color: #9dc8d8;
       font-size: 11.5px;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
-      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      transition: all 0.18s ease;
+      text-align: center;
     }
 
     .mode-btn:hover {
-      color: #dcfaff;
+      border-color: rgba(68, 232, 255, 0.45);
+      color: #dffbff;
     }
 
     .mode-btn.active {
-      background: rgba(0, 195, 230, 0.24);
-      border-color: rgba(0, 240, 255, 0.5);
-      color: #b4ffff;
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.18);
+      background: linear-gradient(135deg, rgba(8, 134, 174, 0.58), rgba(0, 212, 245, 0.32));
+      border-color: #3bf4ff;
+      color: #edffff;
+      box-shadow: 0 0 12px rgba(0, 235, 255, 0.28);
     }
 
-    .panel-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      color: rgba(145, 200, 224, 0.7);
-      padding-top: 6px;
-      border-top: 1px solid rgba(0, 240, 255, 0.1);
+    .hint-bar {
+      position: fixed;
+      left: 16px;
+      bottom: 14px;
+      z-index: 10;
+      font-size: 12px;
+      color: rgba(154, 224, 242, 0.72);
+      background: rgba(2, 14, 28, 0.48);
+      border: 1px solid rgba(56, 220, 255, 0.16);
+      padding: 6px 11px;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      pointer-events: none;
+      transition: opacity 0.8s ease;
     }
 
-    @media (max-width: 640px) {
-      .ui-shell {
-        top: 12px;
-        right: 12px;
-      }
+    .hint-bar.faded {
+      opacity: 0.22;
+    }
+
+    @media (max-width: 480px) {
       .control-panel {
         width: 244px;
-        padding: 14px;
+      }
+      .hint-bar {
+        font-size: 11px;
+        left: 10px;
+        bottom: 10px;
       }
     }
   </style>
 </head>
 <body>
-  <div id="stage">
-    <!-- Main crisp ASCII rendering canvas -->
-    <canvas id="asciiCanvas"></canvas>
-    <!-- Low-resolution GPU-blurred neon glow overlay -->
-    <canvas id="glowCanvas"></canvas>
-    <!-- Subtle edge vignette for deep-sea cinema depth -->
-    <div id="vignette"></div>
-  </div>
+  <canvas id="oceanCanvas"></canvas>
 
-  <!-- Minimalist Collapsible Control Panel -->
-  <div class="ui-shell">
-    <button id="togglePanelBtn" class="toggle-btn" type="button" aria-expanded="true" aria-controls="controlPanel">
+  <div class="ui-anchor">
+    <button id="togglePanelBtn" class="toggle-btn" type="button" aria-expanded="true">
       <span class="toggle-dot"></span>
-      <span id="toggleBtnText">Điều khiển</span>
+      <span id="toggleBtnText">Ẩn điều khiển</span>
     </button>
 
-    <aside id="controlPanel" class="control-panel" aria-label="Bảng điều khiển hiệu ứng">
+    <div id="controlPanel" class="control-panel">
       <div class="panel-header">
-        <span class="panel-title">Cá Voi Xanh ASCII</span>
-        <span id="fpsBadge" class="panel-badge">60 FPS</span>
+        <span class="panel-title">ĐẠI DƯƠNG ASCII 3D</span>
+        <span id="fpsBadge" class="fps-badge">60 FPS</span>
       </div>
 
-      <div class="control-group">
-        <div class="control-label-row">
-          <label for="speedSlider">Tốc độ bơi</label>
-          <span id="speedValue" class="control-value">1.0x</span>
+      <div class="ctrl-group">
+        <div class="ctrl-label">
+          <span>Tốc độ bơi</span>
+          <span id="speedVal" class="ctrl-value">1.0x</span>
         </div>
-        <input id="speedSlider" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
+        <input id="speedSlider" type="range" min="0.25" max="2.5" step="0.05" value="1.0" />
       </div>
 
-      <div class="control-group">
-        <div class="control-label-row">
-          <label for="densitySlider">Độ mịn ký tự</label>
-          <span id="densityValue" class="control-value">Cao</span>
+      <div class="ctrl-group">
+        <div class="ctrl-label">
+          <span>Độ mịn ký tự ASCII</span>
+          <span id="densityVal" class="ctrl-value">Cao (10px)</span>
         </div>
-        <!-- Higher value = smaller font = finer ASCII resolution -->
-        <input id="densitySlider" type="range" min="1" max="5" step="0.25" value="3.25" />
+        <!-- Giá trị nhỏ hơn = chữ nhỏ hơn = lưới mịn hơn; đảo chiều thanh trượt cho trực quan -->
+        <input id="densitySlider" type="range" min="1" max="8" step="1" value="5" />
       </div>
 
-      <div class="control-group">
-        <div class="control-label-row">
-          <label for="glowSlider">Ánh sáng Neon</label>
-          <span id="glowValue" class="control-value">100%</span>
+      <div class="ctrl-group">
+        <div class="ctrl-label">
+          <span>Tương tác khi chạm / click</span>
         </div>
-        <input id="glowSlider" type="range" min="0" max="1.5" step="0.05" value="1.0" />
-      </div>
-
-      <div class="control-group">
-        <div class="control-label-row">
-          <span>Chế độ chạm</span>
-        </div>
-        <div class="mode-switch" role="group" aria-label="Chế độ chạm màn hình">
-          <button id="modeBubbleBtn" class="mode-btn active" type="button">Tạo bọt khí</button>
-          <button id="modeFishBtn" class="mode-btn" type="button">Tạo đàn cá nhỏ</button>
+        <div class="mode-switch">
+          <button id="modeBubbleBtn" class="mode-btn active" type="button">Bọt khí</button>
+          <button id="modeFishBtn" class="mode-btn" type="button">Đàn cá nhỏ</button>
         </div>
       </div>
-
-      <div class="action-row">
-        <button id="pauseBtn" class="action-btn primary" type="button">Tạm dừng</button>
-        <button id="resetBtn" class="action-btn" type="button">Mặc định</button>
-      </div>
-
-      <div class="panel-footer">
-        <span id="gridInfo">Lưới: -- × --</span>
-        <span id="tapHint">Chạm để tạo bọt khí</span>
-      </div>
-    </aside>
+    </div>
   </div>
 
-  <script>
-    (function () {
-      'use strict';
+  <div id="hintBar" class="hint-bar">Chạm hoặc kéo trên màn hình để tạo bọt khí</div>
 
-      /* =========================================================================
-         1. CONFIGURATION & ASCII LUMINANCE RAMP
-         ========================================================================= */
-      // Carefully stepped luminance ramp from thin/sparse to dense/solid characters
-      const CHAR_RAMP = ' .,:;-~*+=cvoxs#%@WM';
-      const RAMP_MAX = CHAR_RAMP.length - 1;
+  <script>
+    (() => {
+      "use strict";
+
+      const canvas = document.getElementById("oceanCanvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+
+      // Các phần tử giao diện điều khiển
+      const togglePanelBtn = document.getElementById("togglePanelBtn");
+      const toggleBtnText = document.getElementById("toggleBtnText");
+      const controlPanel = document.getElementById("controlPanel");
+      const speedSlider = document.getElementById("speedSlider");
+      const speedVal = document.getElementById("speedVal");
+      const densitySlider = document.getElementById("densitySlider");
+      const densityVal = document.getElementById("densityVal");
+      const modeBubbleBtn = document.getElementById("modeBubbleBtn");
+      const modeFishBtn = document.getElementById("modeFishBtn");
+      const fpsBadge = document.getElementById("fpsBadge");
+      const hintBar = document.getElementById("hintBar");
+
+      // =========================================================================
+      // 1. CẤU HÌNH HỆ THỐNG, KÝ TỰ ASCII & BẢNG MÀU ĐẠI DƯƠNG (GLYPH ATLAS)
+      // =========================================================================
+
+      // Thang ký tự phân tầng độ sáng chi tiết từ nước tối đến khối thân sáng & ký hiệu đặc biệt
+      const GLYPHS = [
+        " ", // 0: trống
+        ".", // 1
+        ":", // 2
+        "-", // 3
+        "~", // 4
+        "=", // 5
+        "+", // 6
+        "*", // 7
+        "x", // 8
+        "c", // 9
+        "o", // 10
+        "a", // 11
+        "k", // 12
+        "#", // 13
+        "%", // 14
+        "&", // 15
+        "@", // 16
+        "W", // 17
+        "M", // 18
+        "°", // 19: bọt khí nhỏ
+        "O", // 20: bọt khí lớn
+        "›", // 21: cá con bơi phải (nhỏ)
+        "»", // 22: cá con bơi phải (vừa)
+        "‹", // 23: cá con bơi trái (nhỏ)
+        "«", // 24: cá con bơi trái (vừa)
+        "·"  // 25: bụi biển / bọt li ti
+      ];
+
+      // 64 sắc độ đại dương, thân cá voi xanh-ngọc, bụng vân, viền neon cyan, bọt khí, cá con
+      const PALETTE = [
+        // 0..11: Nước sâu, tia sáng xuyên (god rays) & caustics nền
+        "#061b30", "#092642", "#0c3354", "#104269", "#14537f", "#196794",
+        "#207daa", "#2a96be", "#38b1d4", "#50cbe4", "#76e2f2", "#a8f3fc",
+
+        // 12..25: Thân cá voi xanh dương đậm -> xanh ngọc tự nhiên -> vùng bắt sáng
+        "#061d36", "#08294a", "#0b3760", "#0e4776", "#11598b", "#146ca0",
+        "#1881b2", "#1d96c2", "#26accf", "#37c1dc", "#52d5e8", "#79e6f3",
+        "#a8f2fa", "#d8fcff",
+
+        // 26..35: Vùng bụng & rãnh vân bụng cá voi (tương phản rãnh tối - gờ sáng bạc ngọc)
+        "#072038", "#0c304d", "#134263", "#1d5779", "#2b6f90", "#3d88a6",
+        "#55a3bd", "#73bdd2", "#98d6e6", "#c6eef7",
+
+        // 36..45: Viền sáng neon cyan & caustics phản chiếu trên lưng (có phát sáng trong atlas)
+        "#089bb8", "#05bad8", "#00d5f2", "#00eaff", "#1cf4ff",
+        "#4af8ff", "#79fbff", "#a8fdff", "#d4feff", "#f4ffff",
+
+        // 46..53: Bọt khí lung linh
+        "#216f8f", "#3895b5", "#5abbd8", "#84ddf2", "#aeeeff",
+        "#d2f7ff", "#ecfdff", "#ffffff",
+
+        // 54..63: Đàn cá con li ti (phân tầng xa -> gần, ánh bạc ngọc)
+        "#0c3752", "#145170", "#1e6e8f", "#2d8fad", "#44b3ca",
+        "#6ad5e6", "#9bebf7", "#d0f9ff", "#34a69e", "#74e6d8"
+      ];
+
+      const NEON_START = 36;
+      const NEON_END = 45;
+
+      // Mức độ mịn (slider 1..8 -> fontSize từ 15px xuống 8px)
+      const DENSITY_MAP = [
+        { px: 15, label: "Cổ điển" },
+        { px: 14, label: "Rộng" },
+        { px: 13, label: "Vừa" },
+        { px: 12, label: "Khá mịn" },
+        { px: 10, label: "Cao" },
+        { px: 9,  label: "Rất mịn" },
+        { px: 8,  label: "Siêu mịn" },
+        { px: 7,  label: "Cực mịn" }
+      ];
 
       const state = {
-        swimSpeed: 1.0,
-        densityLevel: 3.25, // 1 (coarse ~13px) to 5 (ultra-fine ~7.5px)
-        neonIntensity: 1.0,
-        paused: false,
-        tapMode: 'bubble', // 'bubble' | 'fish'
-        simTime: 0,
-        whaleProgress: 0.26 // 0..1 across full off-left to completely off-right span
+        speed: 1.0,
+        fontSize: 10,
+        interactMode: "bubble", // "bubble" | "fish"
+        panelOpen: true,
+        isPointerDown: false,
+        lastDragSpawn: 0
       };
 
-      // Canvas & Rendering Contexts
-      const asciiCanvas = document.getElementById('asciiCanvas');
-      const ctx = asciiCanvas.getContext('2d', { alpha: true });
-
-      const glowCanvas = document.getElementById('glowCanvas');
-      const glowCtx = glowCanvas.getContext('2d', { alpha: true });
-
-      // Grid metrics
+      // Kích thước màn hình & lưới ASCII
       let viewW = window.innerWidth;
       let viewH = window.innerHeight;
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
-      let fontSize = 9.5;
-      let cellW = 6.0;
-      let cellH = 9.5;
-      let cols = 140;
+      let cellW = 6;
+      let cellH = 10;
+      let cols = 160;
       let rows = 80;
-      let glowScale = 0.25;
+      let totalCells = cols * rows;
 
-      /* =========================================================================
-         2. PRECOMPUTED COLOR PALETTE & ZERO-ALLOCATION RENDER BUCKETS
-            Minimizes ctx.fillStyle switches to guarantee silky 60fps
-         ========================================================================= */
-      const PALETTE_GROUPS = {
-        WATER: 0,      // 0..15: Deep ocean water & dim light rays
-        CAUSTIC: 16,   // 16..31: Shimmering cyan-aqua caustic waves
-        WHALE: 32,     // 32..51: Natural deep blue -> rich ocean teal body
-        NEON: 52,      // 52..67: Electric neon cyan dorsal/fin rim glow
-        BUBBLE: 68,    // 68..75: Crisp glowing bubbles
-        FISH: 76       // 76..83: Silvery-aqua schooling fish
-      };
-      const TOTAL_COLORS = 84;
-      const PALETTE = new Array(TOTAL_COLORS);
+      // Bộ đệm khung hình (Z-Buffer + Ký tự + Màu)
+      let zBuf = new Float32Array(1);
+      let charBuf = new Uint8Array(1);
+      let colorBuf = new Uint8Array(1);
 
-      function lerp(a, b, t) {
-        return a + (b - a) * t;
+      // Atlas ký tự đã dựng sẵn trên GPU để vẽ 60fps mượt mà
+      let atlasCanvas = document.createElement("canvas");
+      let atlasCtx = atlasCanvas.getContext("2d");
+      let atlasPad = 4;
+      let atlasTileW = 16;
+      let atlasTileH = 20;
+      let bgGradient = null;
+
+      // Bảng tra sin/cos cho thân cá voi để tránh tính lặp
+      const MAX_V_STEPS = 160;
+      const cosVTable = new Float32Array(MAX_V_STEPS);
+      const sinVTable = new Float32Array(MAX_V_STEPS);
+
+      // Bộ đệm tạm cho lưới bề mặt vây & đuôi (tính pháp tuyến chính xác)
+      const MAX_PATCH = 96 * 48;
+      const patchX = new Float32Array(MAX_PATCH);
+      const patchY = new Float32Array(MAX_PATCH);
+      const patchZ = new Float32Array(MAX_PATCH);
+      const patchU = new Float32Array(MAX_PATCH); // thông số phụ cho viền/sáng
+
+      // =========================================================================
+      // 2. XÂY DỰNG GLYPH ATLAS & KHỞI TẠO LƯỚI
+      // =========================================================================
+
+      function buildGlyphAtlas() {
+        const fs = state.fontSize;
+        const fontStr = `700 ${fs}px "Cascadia Mono", "JetBrains Mono", "Fira Code", "SF Mono", Consolas, "Courier New", monospace`;
+
+        atlasCtx.font = fontStr;
+        const measured = atlasCtx.measureText("M").width;
+        cellW = Math.max(4.4, Math.round(measured * 10) / 10);
+        cellH = Math.round(fs * 1.06);
+
+        atlasPad = Math.max(3, Math.ceil(fs * 0.48));
+        atlasTileW = Math.ceil(cellW) + atlasPad * 2;
+        atlasTileH = Math.ceil(cellH) + atlasPad * 2;
+
+        atlasCanvas.width = GLYPHS.length * atlasTileW * dpr;
+        atlasCanvas.height = PALETTE.length * atlasTileH * dpr;
+
+        atlasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        atlasCtx.clearRect(0, 0, GLYPHS.length * atlasTileW, PALETTE.length * atlasTileH);
+        atlasCtx.font = fontStr;
+        atlasCtx.textAlign = "center";
+        atlasCtx.textBaseline = "middle";
+
+        for (let c = 0; c < PALETTE.length; c++) {
+          const color = PALETTE[c];
+          atlasCtx.fillStyle = color;
+
+          // Tích hợp ánh sáng neon cyan ngay trong atlas để không tốn hiệu năng mỗi khung hình
+          if (c >= NEON_START && c <= NEON_END) {
+            atlasCtx.shadowColor = "rgba(0, 238, 255, 0.85)";
+            atlasCtx.shadowBlur = Math.max(3, fs * 0.55);
+          } else if (c >= 50 && c <= 53) {
+            atlasCtx.shadowColor = "rgba(155, 244, 255, 0.55)";
+            atlasCtx.shadowBlur = Math.max(2, fs * 0.32);
+          } else {
+            atlasCtx.shadowColor = "transparent";
+            atlasCtx.shadowBlur = 0;
+          }
+
+          const cy = c * atlasTileH + atlasPad + cellH * 0.5;
+          for (let g = 1; g < GLYPHS.length; g++) {
+            const cx = g * atlasTileW + atlasPad + cellW * 0.5;
+            atlasCtx.fillText(GLYPHS[g], cx, cy);
+          }
+        }
+        atlasCtx.shadowBlur = 0;
       }
 
+      function rebuildGrid(preserveWhaleRatio) {
+        const oldW = viewW || 1;
+        const relWhaleX = whale.noseX / oldW;
+
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        canvas.style.width = viewW + "px";
+        canvas.style.height = viewH + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        buildGlyphAtlas();
+
+        cols = Math.ceil(viewW / cellW);
+        rows = Math.ceil(viewH / cellH);
+        totalCells = cols * rows;
+
+        zBuf = new Float32Array(totalCells);
+        charBuf = new Uint8Array(totalCells);
+        colorBuf = new Uint8Array(totalCells);
+
+        // Nền đại dương sâu thẳm xanh đen huyền bí
+        bgGradient = ctx.createLinearGradient(0, 0, 0, viewH);
+        bgGradient.addColorStop(0.0, "#042038");
+        bgGradient.addColorStop(0.24, "#021426");
+        bgGradient.addColorStop(0.62, "#010b17");
+        bgGradient.addColorStop(1.0, "#00050c");
+
+        whale.lengthPx = Math.min(viewW * 0.68, Math.max(360, Math.min(viewH * 1.15, 960)));
+        if (preserveWhaleRatio) {
+          whale.noseX = relWhaleX * viewW;
+        }
+        whale.baseY = viewH * whale.baseYRatio;
+      }
+
+      // =========================================================================
+      // 3. MÔ HÌNH GIẢI PHẪU 3D & CHUYỂN ĐỘNG CỦA CÁ VOI XANH
+      // =========================================================================
+
+      const whale = {
+        lengthPx: 680,
+        noseX: 0,
+        baseYRatio: 0.49,
+        baseY: 320,
+        swimPhase: 0,
+        rollPhase: 0,
+        // Lưu giới hạn thực tế trên màn hình để đảm bảo bơi khuất hoàn toàn đuôi mới lặp lại
+        minRenderedCol: Infinity,
+        maxRenderedCol: -Infinity
+      };
+
       function clamp(v, lo, hi) {
-        return v < lo ? lo : (v > hi ? hi : v);
+        return v < lo ? lo : v > hi ? hi : v;
       }
 
       function smoothstep(edge0, edge1, x) {
@@ -453,1013 +556,1110 @@
         return t * t * (3 - 2 * t);
       }
 
-      function buildPalette() {
-        // 0..15: Deep abyssal blue water & faint rays
-        for (let i = 0; i < 16; i++) {
-          const t = i / 15;
-          const r = Math.round(lerp(4, 24, t));
-          const g = Math.round(lerp(22, 92, t));
-          const b = Math.round(lerp(48, 152, t));
-          const a = lerp(0.28, 0.88, t).toFixed(2);
-          PALETTE[PALETTE_GROUPS.WATER + i] = `rgba(${r},${g},${b},${a})`;
+      // Đường sống lưng yTop(u) (giá trị âm hướng lên trên)
+      function getDorsalY(u) {
+        if (u < 0.0) return 0;
+        // Đầu thuôn dài hơi bẹt, dốc nhẹ lên lỗ thở (u ~ 0.17), lưng phẳng mượt rồi thuôn về cuống đuôi
+        let y = 0;
+        if (u < 0.22) {
+          const t = u / 0.22;
+          // Đường mỏ trên thon dẹt đặc trưng cá voi xanh
+          y = -0.008 - 0.056 * Math.pow(t, 0.72) - 0.006 * Math.sin(t * Math.PI);
+        } else if (u < 0.62) {
+          const t = (u - 0.22) / 0.40;
+          y = -0.064 - 0.009 * Math.sin(t * Math.PI);
+        } else {
+          const t = (u - 0.62) / 0.38;
+          // Thuôn đều và thanh thoát về cuống đuôi mảnh
+          y = -0.064 * Math.pow(1 - t, 1.32) - 0.014 * t;
         }
-
-        // 16..31: Luminous surface caustic light shafts
-        for (let i = 0; i < 16; i++) {
-          const t = i / 15;
-          const r = Math.round(lerp(18, 140, t * t));
-          const g = Math.round(lerp(105, 244, t));
-          const b = Math.round(lerp(168, 255, t));
-          const a = lerp(0.36, 0.96, t).toFixed(2);
-          PALETTE[PALETTE_GROUPS.CAUSTIC + i] = `rgba(${r},${g},${b},${a})`;
-        }
-
-        // 32..51: Blue Whale natural shading (deep abyss blue -> sapphire -> rich teal)
-        for (let i = 0; i < 20; i++) {
-          const t = i / 19;
-          let r, g, b;
-          if (t < 0.5) {
-            const k = t * 2;
-            r = Math.round(lerp(5, 16, k));
-            g = Math.round(lerp(28, 86, k));
-            b = Math.round(lerp(58, 142, k));
-          } else {
-            const k = (t - 0.5) * 2;
-            r = Math.round(lerp(16, 48, k));
-            g = Math.round(lerp(86, 186, k));
-            b = Math.round(lerp(142, 206, k));
-          }
-          PALETTE[PALETTE_GROUPS.WHALE + i] = `rgb(${r},${g},${b})`;
-        }
-
-        // 52..67: Electric Neon Cyan / Aqua Rim Light
-        for (let i = 0; i < 16; i++) {
-          const t = i / 15;
-          const r = Math.round(lerp(12, 188, t * t));
-          const g = Math.round(lerp(195, 255, t));
-          const b = Math.round(lerp(235, 255, t));
-          PALETTE[PALETTE_GROUPS.NEON + i] = `rgb(${r},${g},${b})`;
-        }
-
-        // 68..75: Air bubbles
-        for (let i = 0; i < 8; i++) {
-          const t = i / 7;
-          const r = Math.round(lerp(90, 225, t));
-          const g = Math.round(lerp(215, 255, t));
-          const b = 255;
-          const a = lerp(0.45, 0.98, t).toFixed(2);
-          PALETTE[PALETTE_GROUPS.BUBBLE + i] = `rgba(${r},${g},${b},${a})`;
-        }
-
-        // 76..83: Tiny fish schools (parallax depth from dark teal to bright silver-cyan)
-        for (let i = 0; i < 8; i++) {
-          const t = i / 7;
-          const r = Math.round(lerp(22, 175, t));
-          const g = Math.round(lerp(98, 245, t));
-          const b = Math.round(lerp(142, 255, t));
-          const a = lerp(0.42, 0.95, t).toFixed(2);
-          PALETTE[PALETTE_GROUPS.FISH + i] = `rgba(${r},${g},${b},${a})`;
-        }
-      }
-      buildPalette();
-
-      // Bucketed render buffers (reallocated only on resize)
-      let maxCells = 1;
-      let cellColorIdx = new Int16Array(1);
-      let cellCharCode = new Uint8Array(1);
-      let cellGlow = new Uint8Array(1);
-      let binHead = new Int32Array(TOTAL_COLORS);
-      let binNext = new Int32Array(1);
-
-      function allocateBuffers() {
-        maxCells = cols * rows;
-        cellColorIdx = new Int16Array(maxCells);
-        cellCharCode = new Uint8Array(maxCells);
-        cellGlow = new Uint8Array(maxCells);
-        binNext = new Int32Array(maxCells);
+        return y;
       }
 
-      /* =========================================================================
-         3. SECONDARY OCEAN ENTITIES: BUBBLES, FISH SCHOOLS & MARINE SNOW
-         ========================================================================= */
-      const bubbles = [];
-      const fishSchools = [];
-      const plankton = [];
-
-      function initOceanLife() {
-        bubbles.length = 0;
-        const bubbleCount = 65;
-        for (let i = 0; i < bubbleCount; i++) {
-          bubbles.push(createBubble(Math.random(), Math.random(), false));
+      // Đường bụng yBot(u) (giá trị dương hướng xuống dưới)
+      function getVentralY(u) {
+        if (u < 0.0) return 0;
+        let y = 0;
+        if (u < 0.28) {
+          const t = u / 0.28;
+          // Hàm dưới phình nhẹ thanh thoát tạo vùng họng có vân bụng
+          y = 0.010 + 0.088 * Math.pow(Math.sin(t * Math.PI * 0.5), 0.78);
+        } else if (u < 0.54) {
+          const t = (u - 0.28) / 0.26;
+          y = 0.098 - 0.022 * t * t;
+        } else {
+          const t = (u - 0.54) / 0.46;
+          y = 0.076 * Math.pow(1 - t, 1.48) + 0.014 * t;
         }
+        return y;
+      }
 
-        // 4 graceful schools of tiny fish at varied depth layers
-        fishSchools.length = 0;
-        const schoolConfigs = [
-          { yBase: 0.24, speed: 0.042, depth: 0.35, count: 16, dir: 1, spreadX: 0.08, spreadY: 0.045 },
-          { yBase: 0.74, speed: 0.055, depth: 0.85, count: 20, dir: 1, spreadX: 0.09, spreadY: 0.05 },
-          { yBase: 0.34, speed: 0.036, depth: 0.25, count: 14, dir: -1, spreadX: 0.075, spreadY: 0.04 },
-          { yBase: 0.62, speed: 0.068, depth: 0.95, count: 15, dir: -1, spreadX: 0.07, spreadY: 0.038 }
-        ];
-
-        for (let s = 0; s < schoolConfigs.length; s++) {
-          const cfg = schoolConfigs[s];
-          const members = [];
-          for (let f = 0; f < cfg.count; f++) {
-            const angle = Math.random() * Math.PI * 2;
-            const rad = Math.sqrt(Math.random());
-            members.push({
-              ox: Math.cos(angle) * rad * cfg.spreadX,
-              oy: Math.sin(angle) * rad * cfg.spreadY,
-              phase: Math.random() * Math.PI * 2,
-              shimmer: Math.random() * Math.PI * 2
-            });
-          }
-          fishSchools.push({
-            x: Math.random(),
-            yBase: cfg.yBase,
-            speed: cfg.speed,
-            depth: cfg.depth, // < 0.5 behind whale, >= 0.5 in front of whale
-            dir: cfg.dir,
-            wavePhase: Math.random() * Math.PI * 2,
-            members
-          });
-        }
-
-        // Subtle deep-sea marine snow / plankton
-        plankton.length = 0;
-        for (let i = 0; i < 85; i++) {
-          plankton.push({
-            x: Math.random(),
-            y: Math.random(),
-            vx: 0.004 + Math.random() * 0.008,
-            vy: -0.002 + Math.random() * 0.006,
-            phase: Math.random() * Math.PI * 2,
-            bright: 0.2 + Math.random() * 0.6
-          });
+      // Nửa bề rộng thân halfW(u) theo trục Z (đầu chữ U rộng, cuống đuôi dẹt bên)
+      function getHalfWidth(u) {
+        if (u < 0.25) {
+          const t = u / 0.25;
+          return 0.010 + 0.074 * Math.pow(Math.sin(t * Math.PI * 0.5), 0.62);
+        } else if (u < 0.55) {
+          const t = (u - 0.25) / 0.30;
+          return 0.084 - 0.018 * t;
+        } else {
+          const t = (u - 0.55) / 0.45;
+          return 0.066 * Math.pow(1 - t, 1.55) + 0.009;
         }
       }
 
-      function createBubble(nx, ny, burst) {
-        const size = burst ? (0.35 + Math.random() * 0.65) : Math.random();
+      // Biên độ sóng hình sin dọc trục thân (đầu ổn định, đuôi vẫy mạnh tự nhiên)
+      function getSpineWave(u, phase) {
+        const flex = Math.max(0, (u - 0.14) / 0.86);
+        const amp = 0.004 + 0.086 * Math.pow(flex, 2.08);
+        const waveArg = phase - u * 4.55;
+        const y = Math.sin(waveArg) * amp;
+        // Đạo hàm theo u để xoay tiết diện vuông góc sống lưng và tính góc vẫy đuôi
+        const dAmp = 0.086 * 2.08 * Math.pow(flex, 1.08) / 0.86;
+        const dyDu = (u > 0.14 ? Math.sin(waveArg) * dAmp : 0) - Math.cos(waveArg) * 4.55 * amp;
+        // Vận tốc đứng tức thời chuẩn hóa (dùng tạo độ trễ pha & độ cong mềm của sụn đuôi)
+        const vyNorm = Math.cos(waveArg) * (0.35 + 0.65 * flex);
+        return { y, dyDu, vyNorm };
+      }
+
+      // Hàm tính hiệu ứng ánh sáng caustics xuyên từ mặt nước lên lưng cá voi
+      function sampleSurfaceCaustic(wx, wz, t) {
+        const a = Math.sin(wx * 0.028 + wz * 0.022 + t * 1.65);
+        const b = Math.sin(wx * 0.044 - wz * 0.036 - t * 1.25 + a * 1.4);
+        const c = Math.cos(wx * 0.019 + wz * 0.041 + t * 0.95);
+        const raw = (a * b + c * 0.5 + 1.0) * 0.5;
+        return raw > 0.62 ? Math.pow((raw - 0.62) / 0.38, 1.8) : 0;
+      }
+
+      // Phép chiếu 3D (góc nhìn hơi chéo từ trên xuống ~19° giúp thấy trọn độ rộng đuôi chẻ ngang & khe chẻ giữa)
+      function getCameraTrig(time) {
+        const pitch = 0.33 + Math.sin(time * 0.35) * 0.025; // nghiêng nhìn xuống nhẹ
+        const yaw = 0.11;                                   // hơi chéo nhẹ tạo chiều sâu 3D
+        const roll = Math.sin(whale.rollPhase) * 0.055;     // nghiêng lườn nhẹ khi lướt nước
         return {
-          x: nx,
-          y: ny,
-          vy: 0.035 + size * 0.075 + (burst ? 0.03 : 0),
-          swayAmp: 0.004 + Math.random() * 0.011,
-          swayFreq: 1.4 + Math.random() * 2.2,
-          phase: Math.random() * Math.PI * 2,
-          size: size,
-          depth: 0.25 + Math.random() * 0.75,
-          life: burst ? 1.0 : 999
+          cp: Math.cos(pitch), sp: Math.sin(pitch),
+          cy: Math.cos(yaw),   sy: Math.sin(yaw),
+          cr: Math.cos(roll),  sr: Math.sin(roll)
         };
       }
 
-      function spawnBubbleBurst(clientX, clientY) {
-        const nx = clientX / Math.max(1, viewW);
-        const ny = clientY / Math.max(1, viewH);
-        for (let i = 0; i < 10; i++) {
-          if (bubbles.length > 130) bubbles.shift();
+      function rotatePoint(x, y, z, cam) {
+        // 1. Roll quanh X (nghiêng nhẹ lườn cá voi)
+        const y1 = y * cam.cr - z * cam.sr;
+        const z1 = y * cam.sr + z * cam.cr;
+        // 2. Yaw quanh Y
+        const x2 = x * cam.cy + z1 * cam.sy;
+        const z2 = -x * cam.sy + z1 * cam.cy;
+        // 3. Pitch quanh X (góc nhìn từ trên xuống nhẹ: z dương dịch xuống dưới màn hình)
+        const y3 = y1 * cam.cp + z2 * cam.sp;
+        const z3 = z2 * cam.cp - y1 * cam.sp;
+        return { x: x2, y: y3, z: z3 };
+      }
+
+      // Ghi 1 điểm bề mặt cá voi vào Z-Buffer ASCII với chiếu sáng 3D hoàn chỉnh
+      function shadeAndPlotWhalePoint(
+        sx, sy, sz,
+        nx, ny, nz,
+        worldX, worldZ,
+        partType,    // 0: thân, 1: bụng có vân, 2: vây ngực, 3: vây lưng, 4: đuôi chẻ
+        extraFactor, // độ đậm vân bụng / độ gần mép vây / đốm da tự nhiên
+        time
+      ) {
+        const col = Math.floor(sx / cellW);
+        const row = Math.floor(sy / cellH);
+
+        // Ghi nhận biên X thực tế của cá voi (kể cả khi đang ở rìa phải màn hình)
+        if (col < whale.minRenderedCol) whale.minRenderedCol = col;
+        if (col > whale.maxRenderedCol) whale.maxRenderedCol = col;
+
+        if (col < 0 || col >= cols || row < 0 || row >= rows) return;
+
+        const idx = row * cols + col;
+        if (sz <= zBuf[idx]) return;
+        zBuf[idx] = sz;
+
+        // Chuẩn hóa vector pháp tuyến (đã xoay sang không gian camera)
+        const nLen = Math.hypot(nx, ny, nz) || 1;
+        const ux = nx / nLen;
+        const uy = ny / nLen;
+        const uz = nz / nLen;
+
+        // Ánh sáng chính từ mặt nước phía trên (hơi chếch trước-trên)
+        const ndl = ux * 0.22 + uy * -0.92 + uz * 0.32;
+        const diffuse = Math.max(0, ndl);
+        const wrapDiffuse = Math.max(0, (ndl + 0.42) / 1.42);
+
+        // Ánh sáng phản xạ từ đáy biển (giữ khối 3D cho phần bụng tối)
+        const bounce = Math.max(0, uy) * 0.22;
+
+        // Độ bóng ướt của da cá voi (Blinn-Phong)
+        const hx = 0.14, hy = -0.60, hz = 0.79;
+        const spec = Math.pow(Math.max(0, ux * hx + uy * hy + uz * hz), 16) * 0.55;
+
+        // Hiệu ứng viền sáng Fresnel (neon cyan dọc sống lưng, vây và mép đuôi)
+        const facing = Math.abs(uz);
+        const fresnel = Math.pow(1 - facing, 2.35);
+        const upperBias = clamp((-uy + 0.55) * 0.85, 0.15, 1.0);
+        const rimGlow = fresnel * upperBias * (partType >= 2 ? 1.28 : 1.0);
+
+        // Sóng ánh sáng caustics chiếu loang lổ trên lưng & mặt trên đuôi
+        const topFacing = Math.max(0, -uy - 0.05);
+        const caustic = topFacing > 0.02
+          ? sampleSurfaceCaustic(worldX, worldZ, time) * Math.pow(topFacing, 0.75) * 0.95
+          : 0;
+
+        // Tổ hợp cường độ sáng tổng thể
+        let lum = 0.14 + wrapDiffuse * 0.54 + diffuse * 0.24 + bounce + spec + caustic * 0.62 + rimGlow * 0.58;
+
+        // Áp dụng sắc tố giải phẫu đặc trưng
+        if (partType === 1) {
+          // Vùng bụng: sáng bạc hơn + tương phản rõ nét giữa gờ và rãnh vân bụng
+          lum += 0.06 + extraFactor * 0.24;
+        } else if (partType === 0) {
+          // Da lưng cá voi xanh có vân đốm nhẹ (mottling) tự nhiên
+          lum += extraFactor * 0.07;
+        } else if (partType === 2 || partType === 4) {
+          // Vây ngực và mép đuôi bắt viền sáng thanh thoát
+          lum += extraFactor * 0.14;
+        } else if (partType === 5) {
+          // Mắt & đường miệng tối sắc nét
+          lum = 0.08 + rimGlow * 0.2;
+        }
+
+        lum = clamp(lum, 0.06, 1.0);
+
+        // Ánh xạ độ sáng sang ký tự ASCII dày-mỏng (từ 2 ':' đến 18 'M')
+        const glyphIdx = clamp(Math.round(2 + Math.pow(lum, 0.92) * 16), 2, 18);
+
+        // Chọn sắc màu phù hợp với vùng giải phẫu và ánh sáng neon
+        let colorIdx;
+        if (partType === 5) {
+          colorIdx = 12;
+        } else if (rimGlow > 0.44 || (caustic > 0.42 && lum > 0.68) || (partType >= 2 && extraFactor > 0.72 && rimGlow > 0.28)) {
+          // Viền sáng điện quang neon cyan dọc sống lưng, vây, mép đuôi & dải caustics sáng
+          const tNeon = clamp((Math.max(rimGlow, caustic) - 0.30) / 0.70, 0, 1);
+          colorIdx = NEON_START + Math.min(9, Math.floor(tNeon * 9.5));
+        } else if (partType === 1) {
+          // Vùng bụng và vân họng xanh bạc
+          const tBelly = clamp((lum - 0.10) / 0.85, 0, 1);
+          colorIdx = 26 + Math.min(9, Math.floor(tBelly * 9.6));
+        } else {
+          // Thân chính, vây & đuôi mang sắc xanh dương đậm -> xanh ngọc
+          const tBody = clamp((lum - 0.08) / 0.88, 0, 1);
+          colorIdx = 12 + Math.min(13, Math.floor(tBody * 13.5));
+        }
+
+        charBuf[idx] = glyphIdx;
+        colorBuf[idx] = colorIdx;
+      }
+
+      // Hàm rasterize một mảng bề mặt tham số (dùng cho vây ngực, vây lưng và đuôi chẻ ngang)
+      // Tính pháp tuyến trực tiếp từ đạo hàm lưới giúp khối 3D và ánh sáng mượt mà tuyệt đối
+      function rasterizeSurfacePatch(nu, nv, cam, originX, originY, partType, flipNormal, time) {
+        for (let i = 0; i < nu; i++) {
+          const iPrev = i > 0 ? i - 1 : i;
+          const iNext = i < nu - 1 ? i + 1 : i;
+          for (let j = 0; j < nv; j++) {
+            const jPrev = j > 0 ? j - 1 : j;
+            const jNext = j < nv - 1 ? j + 1 : j;
+
+            const k = i * nv + j;
+            const px = patchX[k];
+            const py = patchY[k];
+            const pz = patchZ[k];
+
+            // Hai vector tiếp tuyến
+            const kU0 = iPrev * nv + j;
+            const kU1 = iNext * nv + j;
+            const kV0 = i * nv + jPrev;
+            const kV1 = i * nv + jNext;
+
+            const dux = patchX[kU1] - patchX[kU0];
+            const duy = patchY[kU1] - patchY[kU0];
+            const duz = patchZ[kU1] - patchZ[kU0];
+
+            const dvx = patchX[kV1] - patchX[kV0];
+            const dvy = patchY[kV1] - patchY[kV0];
+            const dvz = patchZ[kV1] - patchZ[kV0];
+
+            // Tích có hướng ra vector pháp tuyến 3D
+            let nx = duy * dvz - duz * dvy;
+            let ny = duz * dvx - dux * dvz;
+            let nz = dux * dvy - duy * dvx;
+            if (flipNormal) {
+              nx = -nx;
+              ny = -ny;
+              nz = -nz;
+            }
+
+            const rp = rotatePoint(px, py, pz, cam);
+            const rn = rotatePoint(nx, ny, nz, cam);
+
+            const sx = originX + rp.x;
+            const sy = originY + rp.y;
+
+            shadeAndPlotWhalePoint(
+              sx, sy, rp.z,
+              rn.x, rn.y, rn.z,
+              sx, pz,
+              partType,
+              patchU[k],
+              time
+            );
+          }
+        }
+      }
+
+      // Vẽ toàn bộ cá voi xanh 3D (thân + vân bụng + vây ngực + vây lưng + đuôi chẻ ngang)
+      function renderBlueWhale(time) {
+        whale.minRenderedCol = Infinity;
+        whale.maxRenderedCol = -Infinity;
+
+        const L = whale.lengthPx;
+        const phase = whale.swimPhase;
+        const cam = getCameraTrig(time);
+
+        // Tâm tọa độ địa phương của cá voi: x = 0 tại mũi (u=0), x = -L tại cuống đuôi (u=1)
+        const bobY = Math.sin(phase * 0.5) * L * 0.012;
+        const originX = whale.noseX;
+        const originY = whale.baseY + bobY;
+
+        // Mật độ lấy mẫu thích ứng theo kích thước ô ASCII để không bao giờ bị hở lỗ
+        const lenCells = L / cellW;
+        const uSteps = clamp(Math.ceil(lenCells * 2.55), 140, 380);
+        const vSteps = clamp(Math.ceil((L * 0.19 / cellH) * 4.4), 56, MAX_V_STEPS);
+
+        for (let j = 0; j < vSteps; j++) {
+          const theta = (j / vSteps) * Math.PI * 2;
+          cosVTable[j] = Math.cos(theta);
+          sinVTable[j] = Math.sin(theta);
+        }
+
+        // --- A. THÂN CHÍNH, ĐẦU THUÔN BẸT, HÀM DƯỚI & ĐƯỜNG VÂN BỤNG ---
+        const du = 1 / uSteps;
+        for (let i = 0; i <= uSteps; i++) {
+          const u = i * du;
+          const xBase = -u * L;
+
+          const yTop = getDorsalY(u) * L;
+          const yBot = getVentralY(u) * L;
+          const yCenter = (yTop + yBot) * 0.5;
+          const ry = Math.max(L * 0.004, (yBot - yTop) * 0.5);
+          const rz = getHalfWidth(u) * L;
+
+          // Độ dốc tiết diện theo chiều dọc để tính thành phần nx chuẩn xác
+          const uNext = Math.min(1, u + 0.008);
+          const ryNext = Math.max(L * 0.004, (getVentralY(uNext) - getDorsalY(uNext)) * 0.5 * L);
+          const rzNext = getHalfWidth(uNext) * L;
+          const dryDx = (ry - ryNext) / (0.008 * L);
+          const drzDx = (rz - rzNext) / (0.008 * L);
+
+          // Sóng hình sin dọc sống lưng
+          const wave = getSpineWave(u, phase);
+          const spineY = wave.y * L;
+          // Góc nghiêng sống lưng cục bộ
+          const pitchAngle = Math.atan(wave.dyDu);
+          const cPitch = Math.cos(pitchAngle);
+          const sPitch = Math.sin(pitchAngle);
+
+          // Vùng vân bụng (rorqual ventral pleats) trải dài từ cằm đến giữa bụng (u: 0.04 -> 0.56)
+          const pleatLongEnv = smoothstep(0.035, 0.12, u) * (1 - smoothstep(0.43, 0.57, u));
+
+          // Mũi nhọn thanh thoát ở cực đầu u ~ 0
+          const noseTipMask = smoothstep(0.0, 0.025, u);
+
+          for (let j = 0; j < vSteps; j++) {
+            const cV = cosVTable[j]; // >0 là hông gần người xem, <0 là hông xa
+            const sV = sinVTable[j]; // <0 là lưng (trên), >0 là bụng (dưới)
+
+            // Định hình tiết diện: đỉnh đầu hơi dẹt nhẹ, bụng họng phình tròn tự nhiên, cuống đuôi dẹt bên
+            let yFactor = sV;
+            let zFactor = cV;
+
+            // Làm hơi bẹt mặt trên mỏ/đầu (u < 0.22)
+            if (sV < 0 && u < 0.24) {
+              const flatFactor = (1 - u / 0.24) * 0.24;
+              yFactor = sV * (1 - flatFactor * (1 - sV * sV));
+            }
+
+            // Gợn rãnh vân bụng dọc theo hàm dưới & họng
+            let pleatShade = 0;
+            let pleatNormalDelta = 0;
+            let isBelly = false;
+
+            if (sV > 0.06 && u < 0.62) {
+              const bellyEnv = smoothstep(0.06, 0.34, sV);
+              if (bellyEnv > 0.25) isBelly = true;
+
+              if (pleatLongEnv > 0.01) {
+                const pleatEnv = pleatLongEnv * smoothstep(0.08, 0.36, sV);
+                const grooveFreq = 28.0; // số lượng đường vân bụng sắc nét
+                const grooveAngle = Math.atan2(sV, cV) * grooveFreq;
+                const grooveWave = Math.sin(grooveAngle);
+                const grooveDeriv = Math.cos(grooveAngle);
+
+                // Tạo rãnh nổi vật lý nhẹ & đảo pháp tuyến để vân bụng hiện rõ rệt
+                const radialBump = grooveWave * pleatEnv * L * 0.0026;
+                yFactor += (radialBump / ry) * sV;
+                zFactor += (radialBump / rz) * cV;
+                pleatShade = grooveWave * pleatEnv;
+                pleatNormalDelta = grooveDeriv * pleatEnv * 0.45;
+              }
+            }
+
+            const ly0 = yCenter + yFactor * ry;
+            const lz = zFactor * rz;
+
+            // Xoay tiết diện theo độ uốn sóng sống lưng
+            const lx = xBase - (ly0 - yCenter) * sPitch * 0.55;
+            const ly = spineY + yCenter + (ly0 - yCenter) * cPitch;
+
+            // Pháp tuyến bề mặt 3D
+            let nx = (dryDx * sV * sV + drzDx * cV * cV) * 1.15 + (1 - noseTipMask) * 0.85;
+            let ny = (sV / ry) * rz + pleatNormalDelta * cV;
+            let nz = (cV / rz) * ry - pleatNormalDelta * sV;
+
+            // Xoay pháp tuyến theo độ cong sống lưng
+            const nrx = nx * cPitch - ny * sPitch * 0.55;
+            const nry = nx * sPitch * 0.55 + ny * cPitch;
+
+            const rp = rotatePoint(lx, ly, lz, cam);
+            const rn = rotatePoint(nrx, nry, nz, cam);
+
+            // Kiểm tra vị trí mắt và đường miệng tinh tế
+            let partType = isBelly ? 1 : 0;
+            let extra = isBelly
+              ? pleatShade
+              : Math.sin(u * 38 + cV * 7) * Math.cos(u * 23 - sV * 9) * 0.55;
+
+            // Đường miệng cong nhẹ từ đầu mỏ đến khóe miệng (u ~ 0.21)
+            if (u > 0.01 && u < 0.215 && cV > 0.45) {
+              const mouthY = -0.02 + 0.14 * Math.pow(u / 0.215, 1.5);
+              if (Math.abs(sV - mouthY) < 0.045) {
+                partType = 5;
+              }
+            }
+            // Đôi mắt nhỏ tinh tế ngay sau khóe miệng
+            if (Math.abs(u - 0.218) < 0.007 && Math.abs(sV - 0.05) < 0.07 && cV > 0.85) {
+              partType = 5;
+            }
+
+            const sx = originX + rp.x;
+            const sy = originY + rp.y;
+
+            shadeAndPlotWhalePoint(
+              sx, sy, rp.z,
+              rn.x, rn.y, rn.z,
+              sx, lz,
+              partType,
+              extra,
+              time
+            );
+          }
+        }
+
+        // --- B. VÂY NGỰC DÀI THANH THOÁT (CẢ HAI BÊN GẦN & XA) ---
+        const pecAttachU = 0.285;
+        const pecWave = getSpineWave(pecAttachU, phase);
+        const pecBaseX = -pecAttachU * L;
+        const pecBaseY = pecWave.y * L + getVentralY(pecAttachU) * L * 0.52;
+        const pecBaseZ = getHalfWidth(pecAttachU) * L * 0.84;
+
+        const pecNu = clamp(Math.ceil((L * 0.16) / cellW * 2.1), 26, 62);
+        const pecNv = clamp(Math.ceil((L * 0.05) / cellH * 2.4), 14, 30);
+
+        for (const side of [1, -1]) {
+          // Chuyển động quạt nhẹ, thanh thoát có độ trễ pha tự nhiên
+          const finFlutter = Math.sin(phase - 1.15 + (side < 0 ? 0.25 : 0)) * 0.13;
+
+          for (const face of [1, -1]) { // mặt trên & mặt dưới dày như thủy động học thật
+            for (let i = 0; i < pecNu; i++) {
+              const s = i / (pecNu - 1); // 0: gốc vây -> 1: chóp vây thanh mảnh
+              const sweepBack = L * (0.025 * s + 0.125 * Math.pow(s, 1.38));
+              const droopY = L * (0.058 * s + 0.032 * Math.sin(s * Math.PI * 0.72) + finFlutter * s * s * 0.36);
+              const outZ = side * (pecBaseZ + L * (0.115 * Math.pow(s, 0.86)));
+
+              // Độ rộng dây cung vây ngực thuôn dài thanh thoát
+              const chord = L * (0.048 * Math.sin(Math.pow(s, 0.58) * Math.PI * 0.88 + 0.15) * (1 - 0.72 * Math.pow(s, 1.9)) + 0.005);
+
+              for (let j = 0; j < pecNv; j++) {
+                const c = j / (pecNv - 1); // 0: mép trước -> 1: mép sau
+                const k = i * pecNv + j;
+
+                const foilThick = L * 0.0085 * (1 - 0.82 * s) * Math.sin(Math.pow(c, 0.6) * Math.PI);
+                const x = pecBaseX - sweepBack - c * chord;
+                // Mép sau hơi vểnh nhẹ tạo cảm giác mềm mại
+                const y = pecBaseY + droopY + c * L * 0.009 * s + face * foilThick * 0.85;
+                const z = outZ + side * face * foilThick * 0.48;
+
+                patchX[k] = x;
+                patchY[k] = y;
+                patchZ[k] = z;
+                // Làm nổi bật mép trước & chóp vây
+                patchU[k] = (c < 0.18 || s > 0.82) ? 0.88 : (face < 0 ? 0.35 : 0.1);
+              }
+            }
+            const flip = (side * face) < 0;
+            rasterizeSurfacePatch(pecNu, pecNv, cam, originX, originY, 2, flip, time);
+          }
+        }
+
+        // --- C. VÂY LƯNG NHỎ ĐẶC TRƯNG CỦA CÁ VOI XANH (u ~ 0.74 - 0.79) ---
+        const dorNu = 20;
+        const dorNv = 16;
+        for (const side of [1, -1]) {
+          for (let i = 0; i < dorNu; i++) {
+            const s = i / (dorNu - 1); // 0: chân vây -> 1: đỉnh vây nhỏ hơi móc về sau
+            const baseU = 0.742 + s * 0.036;
+            const dWave = getSpineWave(baseU, phase);
+            const ridgeY = dWave.y * L + getDorsalY(baseU) * L;
+
+            const h = L * 0.029 * Math.sin(s * Math.PI * 0.5);
+            const chord = L * (0.048 * Math.pow(1 - s, 0.78) + 0.004);
+            const leadX = -0.736 * L - L * (0.022 * s + 0.024 * s * s);
+
+            for (let j = 0; j < dorNv; j++) {
+              const c = j / (dorNv - 1);
+              const k = i * dorNv + j;
+              const thick = L * 0.0055 * (1 - 0.85 * s) * Math.sin(c * Math.PI);
+
+              patchX[k] = leadX - c * chord;
+              // Mép sau cong móc (falcate)
+              patchY[k] = ridgeY - h + (1 - s) * L * 0.004;
+              patchZ[k] = side * thick;
+              patchU[k] = (s > 0.65 || c < 0.16) ? 0.9 : 0.2;
+            }
+          }
+          rasterizeSurfacePatch(dorNu, dorNv, cam, originX, originY, 3, side < 0, time);
+        }
+
+        // --- D. ĐUÔI CHẺ NGANG (FLUKES) CHÂN THỰC VỚI KHE CHẺ GIỮA & ĐỘ MỀM SỤN ---
+        const pedWave = getSpineWave(1.0, phase);
+        const pedX = -1.0 * L;
+        const pedY = pedWave.y * L;
+        // Góc nghiêng cuống đuôi + độ trễ pha thủy động học khi vẫy lên/xuống
+        const pedSlope = Math.atan(pedWave.dyDu);
+        const flukePitch = pedSlope * 0.70 - pedWave.vyNorm * 0.36;
+        const cFP = Math.cos(flukePitch);
+        const sFP = Math.sin(flukePitch);
+
+        const flkNu = clamp(Math.ceil((L * 0.16) / cellW * 2.5), 34, 72);
+        const flkNv = clamp(Math.ceil((L * 0.11) / cellH * 2.4), 20, 42);
+        const lobeSpan = L * 0.148; // sải đuôi ngang uy lực ~30% chiều dài thân
+
+        for (const lobe of [1, -1]) { // 1: thùy gần, -1: thùy xa
+          for (const face of [1, -1]) { // mặt dưới (1) & mặt trên (-1)
+            for (let i = 0; i < flkNu; i++) {
+              const s = i / (flkNu - 1); // 0: khe chẻ giữa -> 1: chóp thùy đuôi
+
+              // Mép trước cong lượn mềm về sau
+              const xLead = L * (0.018 - 0.026 * s - 0.112 * Math.pow(s, 1.66));
+
+              // Mép sau có khe chẻ giữa (median notch) rõ ràng & độ uốn lượn tự nhiên như mô/sụn thật
+              const xTrailBase = L * (
+                -0.092
+                - 0.036 * Math.pow(s, 1.45)
+                + 0.009 * Math.sin(s * Math.PI * 2.15 - 0.2) * Math.sin(s * Math.PI)
+              );
+              const medianNotch = L * 0.064 * Math.exp(-Math.pow(s / 0.125, 1.72));
+              const xTrail = xTrailBase + medianNotch;
+
+              // Đảm bảo luôn có bề rộng hợp lệ tại chóp
+              const chord = Math.max(L * 0.005, xLead - xTrail);
+              const zSpan = lobe * s * lobeSpan;
+
+              // Độ cong mềm lan truyền ra tận đầu thùy đuôi (sụn đàn hồi theo lực cản nước)
+              const tipLagWave = Math.sin(phase - 4.85 - s * 1.15);
+
+              for (let j = 0; j < flkNv; j++) {
+                const c = j / (flkNv - 1); // 0: mép trước -> 1: mép sau uốn lượn
+                const k = i * flkNv + j;
+
+                const localX = xLead - c * chord;
+
+                // Độ dày thủy động học: dày ấm ở sống giữa gần cuống, mỏng mềm dần ra mép sau và chóp
+                const foilThick = L * 0.0125 * (1 - 0.78 * Math.pow(s, 0.85)) * Math.sin(Math.pow(c, 0.62) * Math.PI);
+
+                // Uốn lượn mềm mại của mô/sụn đuôi khi quẫy mạnh trong nước
+                const hydroFlex = -pedWave.vyNorm * L * (0.044 * c * c + 0.032 * s * s * (0.35 + 0.65 * c));
+                const softTrailingRipple = L * 0.0065 * c * c * Math.sin(s * Math.PI * 2.2 + phase * 1.15);
+                const tipCup = tipLagWave * L * 0.016 * s * s;
+
+                const localY = hydroFlex + softTrailingRipple + tipCup + face * foilThick;
+
+                // Xoay quanh trục gốc đuôi theo góc vẫy + độ trễ pha
+                const rx = pedX + localX * cFP - localY * sFP;
+                const ry = pedY + localX * sFP + localY * cFP;
+
+                patchX[k] = rx;
+                patchY[k] = ry;
+                patchZ[k] = zSpan;
+
+                // Nhấn viền neon nhẹ dọc mép trước, khe chẻ giữa và mép sau uốn lượn
+                const edgeHighlight = (c < 0.14 || c > 0.86 || s > 0.86 || (s < 0.12 && c > 0.65)) ? 0.92 : 0.18;
+                patchU[k] = edgeHighlight;
+              }
+            }
+            const flip = (lobe * face) > 0;
+            rasterizeSurfacePatch(flkNu, flkNv, cam, originX, originY, 4, flip, time);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 4. BỐI CẢNH ĐẠI DƯƠNG: CAUSTICS, TIA SÁNG XUYÊN, BỌT KHÍ & ĐÀN CÁ NHỎ
+      // =========================================================================
+
+      const bubbles = [];
+      const fishSchools = [];
+      const marineSnow = [];
+
+      const MAX_BUBBLES = 260;
+      const MAX_INTERACTIVE_SCHOOLS = 7;
+
+      function initAmbientOcean() {
+        bubbles.length = 0;
+        for (let i = 0; i < 65; i++) {
           bubbles.push(createBubble(
-            nx + (Math.random() - 0.5) * 0.03,
-            ny + (Math.random() - 0.5) * 0.03,
-            true
+            Math.random() * viewW,
+            Math.random() * viewH,
+            (Math.random() - 0.5) * 280,
+            false
+          ));
+        }
+
+        marineSnow.length = 0;
+        for (let i = 0; i < 85; i++) {
+          marineSnow.push({
+            x: Math.random() * viewW,
+            y: Math.random() * viewH,
+            z: (Math.random() - 0.5) * 320,
+            vx: -4 - Math.random() * 10,
+            vy: 3 + Math.random() * 8,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        fishSchools.length = 0;
+        // 4 đàn cá tự nhiên bơi ở nhiều tầng độ sâu khác nhau (trước & sau cá voi)
+        const depths = [-140, -65, 95, 165];
+        for (let i = 0; i < depths.length; i++) {
+          const dir = i % 2 === 0 ? 1 : -1;
+          fishSchools.push(createFishSchool(
+            Math.random() * viewW,
+            viewH * (0.18 + Math.random() * 0.64),
+            depths[i],
+            dir,
+            14 + Math.floor(Math.random() * 8),
+            false
           ));
         }
       }
 
-      function spawnFishSchool(clientX, clientY) {
-        const nx = clamp(clientX / Math.max(1, viewW), 0.02, 0.98);
-        const ny = clamp(clientY / Math.max(1, viewH), 0.08, 0.92);
+      function createBubble(x, y, z, interactive) {
+        return {
+          x,
+          y,
+          z,
+          vx: (Math.random() - 0.5) * (interactive ? 42 : 8),
+          vy: -(interactive ? (48 + Math.random() * 68) : (18 + Math.random() * 34)),
+          wobbleAmp: 10 + Math.random() * 20,
+          wobbleFreq: 1.8 + Math.random() * 2.4,
+          phase: Math.random() * Math.PI * 2,
+          size: interactive ? (Math.random() < 0.32 ? 2 : (Math.random() < 0.7 ? 1 : 0)) : (Math.random() < 0.25 ? 1 : 0),
+          life: 1.0,
+          interactive
+        };
+      }
 
-        // Keep total schools bounded for steady 60fps
-        if (fishSchools.length >= 10) {
-          fishSchools.splice(4, 1);
+      function spawnBubbleBurst(px, py, count) {
+        for (let i = 0; i < count; i++) {
+          if (bubbles.length >= MAX_BUBBLES) {
+            const idx = bubbles.findIndex(b => b.interactive);
+            if (idx >= 0) bubbles.splice(idx, 1);
+            else bubbles.shift();
+          }
+          const ang = Math.random() * Math.PI * 2;
+          const dist = Math.random() * 18;
+          const z = 40 + (Math.random() - 0.5) * 140;
+          const b = createBubble(px + Math.cos(ang) * dist, py + Math.sin(ang) * dist, z, true);
+          b.vx += Math.cos(ang) * (15 + Math.random() * 28);
+          b.vy -= Math.random() * 24;
+          bubbles.push(b);
         }
+      }
 
-        const count = 7 + Math.floor(Math.random() * 4); // 7 to 10 tiny fish
-        const dir = Math.random() < 0.65 ? 1 : -1;
-        const depth = 0.58 + Math.random() * 0.37; // Crisp foreground/midground depth
+      function createFishSchool(x, y, z, dir, count, burstFromPoint) {
         const members = [];
-
-        for (let f = 0; f < count; f++) {
-          // Graceful V / teardrop schooling formation
-          const row = Math.floor(f / 2);
-          const side = f % 2 === 0 ? 1 : -1;
-          const ox = -dir * (row * 0.014 + Math.random() * 0.012);
-          const oy = side * (0.008 + row * 0.007) + (Math.random() - 0.5) * 0.012;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spread = burstFromPoint ? (2 + Math.random() * 10) : (15 + Math.random() * 65);
+          const burstSpeed = burstFromPoint ? (55 + Math.random() * 95) : 0;
           members.push({
-            ox,
-            oy,
+            x: x + Math.cos(angle) * spread,
+            y: y + Math.sin(angle) * spread * 0.6,
+            z: z + (Math.random() - 0.5) * 35,
+            vx: burstFromPoint ? Math.cos(angle) * burstSpeed : dir * (38 + Math.random() * 24),
+            vy: burstFromPoint ? Math.sin(angle) * burstSpeed * 0.75 : (Math.random() - 0.5) * 10,
+            offsetX: (Math.random() - 0.5) * 95,
+            offsetY: (Math.random() - 0.5) * 44,
             phase: Math.random() * Math.PI * 2,
-            shimmer: Math.random() * Math.PI * 2
+            size: Math.random() < 0.42 ? 1 : 0,
+            tint: Math.random() < 0.25 ? 1 : 0
           });
         }
-
-        fishSchools.push({
-          x: nx,
-          yBase: ny,
-          speed: 0.052 + Math.random() * 0.028,
-          depth,
+        return {
+          cx: x,
+          cy: y,
+          z,
           dir,
+          speed: (burstFromPoint ? 62 : 42) + Math.random() * 26,
           wavePhase: Math.random() * Math.PI * 2,
+          waveFreq: 0.65 + Math.random() * 0.55,
+          waveAmp: 16 + Math.random() * 26,
+          interactive: burstFromPoint,
+          age: 0,
+          maxAge: burstFromPoint ? 22 : Infinity,
           members
-        });
+        };
       }
 
-      /* =========================================================================
-         4. ANALYTICAL 3D VOLUMETRIC BLUE WHALE GEOMETRY
-            Evaluates spine undulation, anatomical silhouette, pectoral fins,
-            dorsal fin, ventral throat pleats, and 3D lighting per ASCII cell.
-         ========================================================================= */
-      // Upper dorsal silhouette of a Blue Whale (s = 0 snout -> s = 0.90 peduncle root)
-      function whaleTopProfile(s) {
-        if (s <= 0 || s >= 0.91) return 0;
-        // Sleek elongated rostrum rising gently to broad back, tapering smoothly into peduncle
-        let h = 0;
-        if (s < 0.28) {
-          h = Math.pow(s / 0.28, 0.52) * 0.86;
-        } else if (s < 0.64) {
-          const u = (s - 0.28) / 0.36;
-          h = 0.86 - 0.24 * Math.pow(u, 1.32);
-        } else {
-          // Smooth muscular caudal peduncle tapering cleanly into fluke root
-          const u = (s - 0.64) / 0.27;
-          h = 0.62 * Math.pow(Math.max(0, 1 - u), 1.55) + 0.11 * (1 - u * 0.55);
+      function spawnInteractiveFishSchool(px, py) {
+        // Giới hạn số đàn tương tác để luôn giữ mượt 60fps
+        const interactiveCount = fishSchools.filter(s => s.interactive).length;
+        if (interactiveCount >= MAX_INTERACTIVE_SCHOOLS) {
+          const oldestIdx = fishSchools.findIndex(s => s.interactive);
+          if (oldestIdx >= 0) fishSchools.splice(oldestIdx, 1);
         }
-
-        // Characteristic small falcate dorsal fin set far back (s ~ 0.67..0.755)
-        if (s > 0.67 && s < 0.755) {
-          const df = (s - 0.67) / 0.085;
-          const fin = Math.sin(Math.pow(df, 0.72) * Math.PI) * 0.28;
-          h += fin;
-        }
-        return h;
+        const dir = Math.random() < 0.55 ? 1 : -1;
+        const z = 55 + Math.random() * 115; // ưu tiên tầng gần phía trước để thấy rõ khi thả
+        const school = createFishSchool(px, py, z, dir, 18 + Math.floor(Math.random() * 8), true);
+        fishSchools.push(school);
       }
 
-      // Lower ventral silhouette of a Blue Whale (deep rorqual throat pouch -> sleek peduncle)
-      function whaleBottomProfile(s) {
-        if (s <= 0 || s >= 0.91) return 0;
-        if (s < 0.30) {
-          // Deep sweeping lower jaw & expandable throat pleats
-          return Math.pow(s / 0.30, 0.68) * 1.05;
-        } else if (s < 0.62) {
-          const u = (s - 0.30) / 0.32;
-          return 1.05 - 0.56 * Math.pow(u, 1.25);
-        } else {
-          const u = (s - 0.62) / 0.29;
-          return 0.49 * Math.pow(Math.max(0, 1 - u), 1.6) + 0.10 * (1 - u * 0.55);
-        }
-      }
-
-      // Upper dorsal silhouette of a Blue Whale (s = 0 snout -> s = 1 tail tip)
-      function whaleTopProfile(s) {
-        if (s <= 0 || s >= 0.94) return 0;
-        // Sleek elongated rostrum rising gently to broad back, tapering to peduncle
-        let h = 0;
-        if (s < 0.28) {
-          h = Math.pow(s / 0.28, 0.52) * 0.86;
-        } else if (s < 0.65) {
-          const u = (s - 0.28) / 0.37;
-          h = 0.86 - 0.24 * Math.pow(u, 1.35);
-        } else {
-          const u = (s - 0.65) / 0.29;
-          h = 0.62 * Math.pow(Math.max(0, 1 - u), 1.35) + 0.08 * (1 - u);
-        }
-
-        // Characteristic small falcate dorsal fin set far back (s ~ 0.68..0.75)
-        if (s > 0.67 && s < 0.755) {
-          const df = (s - 0.67) / 0.085;
-          // Swept-back fin shape
-          const fin = Math.sin(Math.pow(df, 0.72) * Math.PI) * 0.28;
-          h += fin;
-        }
-        return h;
-      }
-
-      // Lower ventral silhouette of a Blue Whale (deep rorqual throat pouch -> sleek belly)
-      function whaleBottomProfile(s) {
-        if (s <= 0 || s >= 0.94) return 0;
-        if (s < 0.30) {
-          // Deep sweeping lower jaw & expandable throat pleats
-          return Math.pow(s / 0.30, 0.68) * 1.05;
-        } else if (s < 0.62) {
-          const u = (s - 0.30) / 0.32;
-          return 1.05 - 0.56 * Math.pow(u, 1.25);
-        } else {
-          const u = (s - 0.62) / 0.32;
-          return 0.49 * Math.pow(Math.max(0, 1 - u), 1.45) + 0.06 * (1 - u);
-        }
-      }
-
-      /* =========================================================================
-         5. CAUSTIC WAVE & VOLUMETRIC LIGHT SHAFT FIELD
-         ========================================================================= */
-      function computeCausticField(nx, ny, t) {
-        // Diagonal light shaft coordinate (angled gracefully from upper-left to lower-right)
-        const sx = nx * 1.15 - ny * 0.34;
-        const depthAtten = Math.exp(-ny * 2.15);
-
-        // Layered trigonometric wave interference for organic ocean caustics
-        const w1 = Math.sin(sx * 17.0 + t * 0.85 + Math.sin(ny * 5.0 - t * 0.5) * 0.7);
-        const w2 = Math.sin(sx * 29.0 - t * 1.12 + ny * 3.5);
-        const w3 = Math.sin(sx * 9.5 + t * 0.42 - ny * 1.8);
-
-        const shaft = Math.max(0, (w1 * 0.48 + w2 * 0.32 + w3 * 0.45 + 0.35) * 0.62);
-        const crispCaustic = Math.pow(Math.max(0, 0.5 + 0.5 * Math.sin(nx * 24.0 + ny * 8.0 + t * 1.35) * Math.cos(nx * 16.0 - ny * 6.0 - t * 0.9)), 2.4);
-
-        // Brighter caustic web near top surface
-        const surfaceWeb = crispCaustic * Math.exp(-ny * 3.4) * 0.85;
-        return clamp((shaft * shaft * 0.75 + surfaceWeb) * depthAtten, 0, 1);
-      }
-
-      /* =========================================================================
-         6. MAIN FRAME UPDATE & 60FPS BUCKETED RENDERER
-         ========================================================================= */
-      let lastTimestamp = 0;
-      let fpsFrames = 0;
-      let fpsAccum = 0;
-      const fpsBadge = document.getElementById('fpsBadge');
-      const gridInfo = document.getElementById('gridInfo');
-
-      function updateSimulation(dt) {
-        const speed = state.swimSpeed;
-        state.simTime += dt * speed;
-
-        // Endless left-to-right whale swimming loop (normalized 0..1 across full off-screen bounds)
-        state.whaleProgress += dt * 0.036 * speed;
-        if (state.whaleProgress >= 1.0) {
-          state.whaleProgress -= 1.0;
-        }
-
-        // Update bubbles
-        for (let i = bubbles.length - 1; i >= 0; i--) {
-          const b = bubbles[i];
-          b.y -= b.vy * dt * (0.6 + 0.4 * speed);
-          if (b.life < 900) {
-            b.life -= dt * 0.35;
-            if (b.life <= 0 || b.y < -0.05) {
-              bubbles.splice(i, 1);
-              continue;
-            }
-          } else if (b.y < -0.04) {
-            b.y = 1.04 + Math.random() * 0.08;
-            b.x = Math.random();
-          }
-        }
-
-        // Update fish schools
-        for (let i = 0; i < fishSchools.length; i++) {
-          const sc = fishSchools[i];
-          sc.x += sc.dir * sc.speed * dt * (0.55 + 0.45 * speed);
-          if (sc.dir > 0 && sc.x > 1.18) sc.x = -0.18;
-          if (sc.dir < 0 && sc.x < -0.18) sc.x = 1.18;
-        }
-
-        // Update marine snow / plankton
-        for (let i = 0; i < plankton.length; i++) {
-          const p = plankton[i];
-          p.x += p.vx * dt * (0.5 + 0.5 * speed);
-          p.y += p.vy * dt;
-          if (p.x > 1.02) p.x = -0.02;
-          if (p.y > 1.02) p.y = -0.02;
-          if (p.y < -0.02) p.y = 1.02;
-        }
-      }
-
-      function renderFrame() {
-        const t = state.simTime;
-        const neonMul = state.neonIntensity;
-
-        // Reset buckets & cell buffers
-        binHead.fill(-1);
-        cellColorIdx.fill(-1);
-        cellGlow.fill(0);
-
-        // Whale dimensions in grid cell coordinates (aspect-ratio aware)
-        const charAspect = cellH / cellW; // typically ~1.58
-        const whaleLenCols = Math.max(46, Math.min(cols * 0.68, rows * 1.45 * charAspect));
-        const whaleHalfH = (whaleLenCols / charAspect) * 0.115; // realistic slender blue whale proportion
-
-        // Exact travel bounds: snout enters from outside left edge, tail tip exits completely past right edge
-        const startHeadX = -whaleLenCols * 0.08;
-        const endHeadX = cols + whaleLenCols * 1.18;
-        const headX = lerp(startHeadX, endHeadX, state.whaleProgress);
-        const baseY = rows * 0.50 + Math.sin(t * 0.42) * rows * 0.035;
-
-        // Sinusoidal spine undulation parameters
-        const waveAmp = whaleHalfH * 0.92;
-        const waveK = 4.6;     // Spatial frequency along spine
-        const waveOmega = 2.35; // Swim beat frequency
-
-        // Precompute whale spine & silhouette per column
-        ensureWhaleArrays();
-        const minCol = Math.max(0, Math.floor(headX - whaleLenCols * 1.12));
-        const maxCol = Math.min(cols - 1, Math.ceil(headX + whaleLenCols * 0.05));
-
-        for (let c = minCol; c <= maxCol; c++) {
-          const s = (headX - c) / whaleLenCols;
-          sArr[c] = s;
-          if (s >= -0.03 && s <= 1.10) {
-            const sc = clamp(s, 0, 1.10);
-            const env = 0.07 + 0.93 * Math.pow(sc, 1.62);
-            const phase = waveK * sc - waveOmega * t;
-            spineYArr[c] = baseY + waveAmp * env * Math.sin(phase);
-            // Derivative for tail fluke pitch & normal tilt
-            spineSlopeArr[c] = waveAmp * (
-              env * waveK * Math.cos(phase) +
-              0.93 * 1.62 * Math.pow(Math.max(0.001, sc), 0.62) * Math.sin(phase)
-            );
-            topProfArr[c] = whaleTopProfile(sc) * whaleHalfH;
-            botProfArr[c] = whaleBottomProfile(sc) * whaleHalfH;
-          } else {
-            topProfArr[c] = 0;
-            botProfArr[c] = 0;
-          }
-        }
-
-        // Precompute phase-lagged tail beat pitch & roll for realistic 3D crescent flukes
-        const tailPhase = waveK * 0.94 - waveOmega * t;
-        const tailPitch = Math.cos(tailPhase - 0.52); // natural hydrodynamic phase lag
-        const tailRoll = Math.sin(tailPhase - 0.25) * 0.18;
-
-        // Pectoral fin gentle rowing oscillation
-        const pecBeat = Math.sin(waveK * 0.30 - waveOmega * t - 0.85);
-        const pecLength = whaleLenCols * 0.22;
-
-        // ---------------------------------------------------------------------
-        // PASS 1: BACKGROUND OCEAN WATER, CAUSTIC LIGHT SHAFTS & MARINE SNOW
-        // ---------------------------------------------------------------------
-        const invCols = 1 / cols;
-        const invRows = 1 / rows;
+      // Vẽ dải sóng ánh sáng (caustics) & tia sáng xuyên từ mặt nước phía trên xuống
+      function renderOceanCaustics(time) {
+        const invCols = 1 / Math.max(1, cols);
+        const invRows = 1 / Math.max(1, rows);
 
         for (let r = 0; r < rows; r++) {
-          const ny = r * invRows;
-          const rowOff = r * cols;
-          const depthDark = 1 - ny * 0.72;
+          const ny = r * invRows; // 0: mặt nước -> 1: đáy sâu
+          const depthFade = Math.pow(Math.max(0, 1 - ny * 0.96), 1.48);
+          const surfaceBand = Math.exp(-ny * 5.2);
+          const rowOffset = r * cols;
+
+          // Tối ưu: vùng đáy rất tối chỉ hiển thị hạt ánh sáng nhẹ
+          const slant = r * 0.24;
 
           for (let c = 0; c < cols; c++) {
+            const idx = rowOffset + c;
+            zBuf[idx] = -5000;
+
             const nx = c * invCols;
-            const caustic = computeCausticField(nx, ny, t);
 
-            // Subtle ambient underwater shimmer ripples
-            const ripple = 0.5 + 0.5 * Math.sin(nx * 19.0 + ny * 6.0 - t * 0.7) * Math.cos(ny * 14.0 + t * 0.45);
-            const lum = caustic * 0.86 + ripple * 0.075 * depthDark;
+            // Tia sáng xuyên nghiêng từ mặt nước (god rays)
+            const rayCoord1 = (c - slant) * 0.085;
+            const rayCoord2 = (c - slant * 1.35) * 0.048;
+            const ray1 = Math.sin(rayCoord1 + time * 0.55) * 0.5 + 0.5;
+            const ray2 = Math.sin(rayCoord2 - time * 0.38 + Math.sin(ny * 3.0 + time * 0.4)) * 0.5 + 0.5;
+            const shaft = Math.pow(ray1 * ray2, 1.55) * depthFade;
 
-            if (lum > 0.055) {
-              const idx = rowOff + c;
-              // Map water/caustic brightness to thin-to-medium ASCII characters
-              const rampIdx = clamp(Math.floor(lum * 11.5), 1, 13);
-              cellCharCode[idx] = CHAR_RAMP.charCodeAt(rampIdx);
+            // Gợn sóng caustics lung linh gần mặt nước
+            const caust1 = Math.sin(c * 0.19 + r * 0.16 + time * 1.45);
+            const caust2 = Math.cos(c * 0.13 - r * 0.22 - time * 1.12 + caust1 * 0.8);
+            const ripple = Math.max(0, (caust1 * caust2 + 0.35)) * (surfaceBand * 0.95 + depthFade * 0.22);
 
-              if (caustic > 0.24) {
-                const cStep = clamp(Math.floor(((caustic - 0.22) / 0.78) * 15), 0, 15);
-                cellColorIdx[idx] = PALETTE_GROUPS.CAUSTIC + cStep;
-                if (caustic > 0.56 && neonMul > 0.05) {
-                  cellGlow[idx] = Math.min(255, Math.floor((caustic - 0.54) * 340 * neonMul));
-                }
-              } else {
-                const wStep = clamp(Math.floor(lum * 38), 0, 15);
-                cellColorIdx[idx] = PALETTE_GROUPS.WATER + wStep;
-              }
+            // Chuyển động sóng nước sâu rất dịu
+            const deepWave = (Math.sin(nx * 9.0 + ny * 6.5 - time * 0.45) * 0.5 + 0.5) * 0.10 * (1 - ny * 0.5);
+
+            const intensity = shaft * 0.78 + ripple * 0.62 + deepWave;
+
+            if (intensity < 0.13) {
+              charBuf[idx] = 0;
+              continue;
+            }
+
+            // Chỉ dùng các ký tự mảnh ., :, -, ~, =, +, * cho vùng nước & tia sáng mờ
+            let gIdx;
+            if (intensity < 0.22) gIdx = 1;      // .
+            else if (intensity < 0.34) gIdx = 2; // :
+            else if (intensity < 0.48) gIdx = 3; // -
+            else if (intensity < 0.63) gIdx = 4; // ~
+            else if (intensity < 0.78) gIdx = 6; // +
+            else gIdx = 7;                       // *
+
+            let colIdx;
+            if (intensity > 0.80 && surfaceBand > 0.25) {
+              // Ánh neon cyan nhẹ trên đỉnh sóng ánh sáng gần mặt nước
+              colIdx = NEON_START + Math.min(4, Math.floor((intensity - 0.80) * 14));
+            } else {
+              colIdx = Math.min(11, Math.floor(clamp((intensity - 0.10) / 0.85, 0, 1) * 11.5));
+            }
+
+            charBuf[idx] = gIdx;
+            colorBuf[idx] = colIdx;
+          }
+        }
+      }
+
+      // Cập nhật và vẽ bụi biển, bọt khí & đàn cá con (tôn trọng Z-Buffer 3D)
+      function updateAndRenderOceanLife(dt, time) {
+        // 1. Bụi biển (marine snow) tạo cảm giác chiều sâu không gian nước
+        for (let i = 0; i < marineSnow.length; i++) {
+          const p = marineSnow[i];
+          p.x += (p.vx + Math.sin(time * 0.7 + p.phase) * 4) * dt;
+          p.y += p.vy * dt;
+          if (p.x < -10) p.x = viewW + 10;
+          if (p.y > viewH + 10) {
+            p.y = -8;
+            p.x = Math.random() * viewW;
+          }
+          const col = Math.floor(p.x / cellW);
+          const row = Math.floor(p.y / cellH);
+          if (col >= 0 && col < cols && row >= 0 && row < rows) {
+            const idx = row * cols + col;
+            if (p.z > zBuf[idx]) {
+              zBuf[idx] = p.z;
+              charBuf[idx] = 25; // ·
+              colorBuf[idx] = p.z > 0 ? 7 : 3;
             }
           }
         }
 
-        // Marine snow (drifting deep-sea plankton)
-        for (let i = 0; i < plankton.length; i++) {
-          const p = plankton[i];
-          const gx = Math.floor(p.x * cols);
-          const gy = Math.floor((p.y + Math.sin(t * 0.8 + p.phase) * 0.008) * rows);
-          if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
-            const idx = gy * cols + gx;
-            if (cellColorIdx[idx] < PALETTE_GROUPS.CAUSTIC + 6) {
-              const twinkle = 0.55 + 0.45 * Math.sin(t * 2.1 + p.phase);
-              cellCharCode[idx] = twinkle > 0.75 ? 42 : 46; // '*' or '.'
-              cellColorIdx[idx] = PALETTE_GROUPS.WATER + clamp(Math.floor(p.bright * twinkle * 15), 4, 15);
+        // 2. Bọt khí nhỏ tỏa nhẹ từ chóp đuôi cá voi khi quẫy
+        if (Math.random() < dt * 11 * state.speed) {
+          const tailX = whale.noseX - whale.lengthPx * 1.12;
+          if (tailX > -20 && tailX < viewW + 20) {
+            const tw = getSpineWave(1.0, whale.swimPhase);
+            const tailY = whale.baseY + tw.y * whale.lengthPx + (Math.random() - 0.5) * 32;
+            if (bubbles.length < MAX_BUBBLES) {
+              const b = createBubble(tailX, tailY, (Math.random() - 0.5) * 90, true);
+              b.vy = -(22 + Math.random() * 35);
+              b.vx = -15 + Math.random() * 10;
+              b.size = Math.random() < 0.6 ? 0 : 1;
+              bubbles.push(b);
             }
           }
         }
 
-        // ---------------------------------------------------------------------
-        // PASS 2: BACKGROUND FISH SCHOOLS (depth < 0.5, behind whale)
-        // ---------------------------------------------------------------------
-        drawFishSchools(t, false);
-
-        // ---------------------------------------------------------------------
-        // PASS 3: GIANT 3D VOLUMETRIC BLUE WHALE (BODY, PLEATS, FINS, FLUKES)
-        // ---------------------------------------------------------------------
-        for (let c = minCol; c <= maxCol; c++) {
-          const s = sArr[c];
-          if (s < -0.02 || s > 1.09) continue;
-
-          const spineY = spineYArr[c];
-          const topH = topProfArr[c];
-          const botH = botProfArr[c];
-          const nx = c * invCols;
-
-          // --- 3A. Far-side Pectoral Fin (subtle dark silhouette peeking below throat) ---
-          if (s > 0.25 && s < 0.43) {
-            const uFar = (s - 0.25) / 0.18;
-            const farCenterY = spineY + botH * 0.85 + uFar * whaleHalfH * (1.05 - pecBeat * 0.18);
-            const farThick = Math.sin(Math.pow(uFar, 0.75) * Math.PI) * whaleHalfH * 0.28;
-            const rStart = Math.max(0, Math.floor(farCenterY - farThick));
-            const rEnd = Math.min(rows - 1, Math.ceil(farCenterY + farThick));
-            for (let r = rStart; r <= rEnd; r++) {
-              const idx = r * cols + c;
-              cellCharCode[idx] = CHAR_RAMP.charCodeAt(6 + Math.floor((1 - uFar) * 4));
-              cellColorIdx[idx] = PALETTE_GROUPS.WHALE + 2;
-            }
-          }
-
-          // --- 3B. Main Volumetric Blue Whale Body ---
-          if (topH > 0.15 || botH > 0.15) {
-            const yTop = spineY - topH;
-            const yBot = spineY + botH;
-            const totalH = Math.max(0.5, yBot - yTop);
-            const midY = (yTop + yBot) * 0.5;
-            const halfH = totalH * 0.5;
-
-            const rStart = Math.max(0, Math.floor(yTop));
-            const rEnd = Math.min(rows - 1, Math.ceil(yBot));
-
-            for (let r = rStart; r <= rEnd; r++) {
-              const v = (r - midY) / halfH; // -1 (dorsal top) to +1 (ventral bottom)
-              if (v < -1.0 || v > 1.0) continue;
-
-              // Analytical cylindrical surface normal (ny: up/down, nz: toward camera)
-              const nz = Math.sqrt(Math.max(0.001, 1.0 - v * v));
-              const ny = v;
-
-              // Sunlight from above & slightly front-camera
-              let diffuse = clamp(-ny * 0.82 + nz * 0.46 + 0.12, 0, 1);
-
-              // Organic dappled blue-whale skin mottling on upper/mid flanks
-              const mottle =
-                0.5 + 0.5 * Math.sin(s * 42.0 + v * 7.5) * Math.cos(s * 27.0 - v * 11.0);
-              diffuse += (mottle - 0.5) * 0.11 * (1 - Math.abs(v) * 0.6);
-
-              // Caustic light ripples dancing across the whale's upper back!
-              const backExposure = smoothstep(0.15, -0.75, v);
-              const nyScreen = r * invRows;
-              const causticOnBack = backExposure > 0.01 ? computeCausticField(nx, nyScreen, t) * backExposure : 0;
-
-              // Distinct Ventral Throat Pleats (đường vân bụng) on lower jaw & belly
-              let pleatMod = 0;
-              if (s > 0.04 && s < 0.54 && v > 0.12) {
-                const pleatMask = smoothstep(0.12, 0.36, v) * smoothstep(0.54, 0.42, s) * smoothstep(0.04, 0.11, s);
-                // Parallel curved longitudinal grooves along the throat/belly
-                const groove = Math.sin((v - 0.12) * 30.0 - s * 4.5);
-                pleatMod = groove * 0.24 * pleatMask;
-                diffuse = clamp(diffuse * 0.82 + 0.08 + pleatMod, 0.06, 1);
-              }
-
-              // Subtle mouth / jaw line along the head (s = 0.01..0.22)
-              if (s > 0.01 && s < 0.22) {
-                const mouthV = 0.04 + 0.16 * Math.sin((s / 0.22) * Math.PI * 0.85);
-                const distMouth = Math.abs(v - mouthV);
-                if (distMouth < 0.085) {
-                  diffuse *= 0.35;
-                }
-              }
-
-              // Subtle eye dark socket + bright glint right behind jaw corner
-              let isEyeGlint = false;
-              if (s > 0.185 && s < 0.215 && v > -0.02 && v < 0.14) {
-                const dEye = Math.hypot((s - 0.20) * 48, (v - 0.06) * 14);
-                if (dEye < 0.55) {
-                  isEyeGlint = true;
-                } else if (dEye < 1.15) {
-                  diffuse *= 0.28;
-                }
-              }
-
-              // Soft ambient shadow cast onto belly just behind the pectoral fin
-              if (s > 0.27 && s < 0.46 && v > 0.18 && v < 0.78) {
-                const uSh = (s - 0.27) / 0.19;
-                const shCenter = 0.25 + uSh * 0.52;
-                const dSh = Math.abs(v - shCenter);
-                if (dSh < 0.22) {
-                  diffuse *= 0.68 + 0.32 * (dSh / 0.22);
-                }
-              }
-
-              // Electric Neon Cyan Rim-Light along the dorsal ridge & dorsal fin
-              const fresnel = Math.pow(1.0 - nz, 2.2);
-              const dorsalRim = (v < -0.58 ? fresnel * smoothstep(-0.55, -0.94, v) : 0) * neonMul;
-              const neonSignal = clamp(dorsalRim * 1.25 + causticOnBack * 0.72 * neonMul, 0, 1);
-
-              // Final luminance -> ASCII character index (dense chars for body volume)
-              const finalLum = clamp(diffuse * 0.76 + causticOnBack * 0.34 + dorsalRim * 0.38, 0.12, 1.0);
-              // Keep whale solid and readable even in shaded underside
-              let rampIdx = clamp(Math.floor(4 + finalLum * (RAMP_MAX - 4)), 4, RAMP_MAX);
-
-              // Use horizontal groove characters for deep ventral pleats for crisp tactile look
-              let chCode = CHAR_RAMP.charCodeAt(rampIdx);
-          // --- 3C. Graceful 3D Crescent Tail Flukes (Cánh đuôi chẻ trăng lưỡi liềm) ---
-          if (s >= 0.855 && s <= 1.075) {
-            // Smoothly anchor fluke to peduncle centerline with natural pitch sweep
-            const flukeCenterY = spineY + tailPitch * whaleHalfH * 0.18 * (s - 0.86) * 5.0;
-            const baseSpan = whaleHalfH * (1.58 + 0.34 * Math.abs(tailPitch));
-            const upperSpan = baseSpan * (1.0 + tailPitch * 0.18 + tailRoll);
-            const lowerSpan = baseSpan * (1.0 - tailPitch * 0.18 - tailRoll);
-
-            const rTop = Math.max(0, Math.floor(flukeCenterY - upperSpan - 1));
-            const rBot = Math.min(rows - 1, Math.ceil(flukeCenterY + lowerSpan + 1));
-
-            for (let r = rTop; r <= rBot; r++) {
-              const dy = r - flukeCenterY;
-              const isUpperLobe = dy < 0;
-              const lobeSpan = isUpperLobe ? upperSpan : lowerSpan;
-              const w = Math.abs(dy) / Math.max(0.5, lobeSpan); // 0 (center notch) -> 1 (crescent tip)
-              if (w > 1.0) continue;
-
-              // Crescent leading edge sweeps gracefully backward from peduncle to tip
-              const sLead = 0.862 + 0.185 * Math.pow(w, 1.38);
-              // Trailing edge forms a crisp central V-notch at w=0 and meets tip smoothly
-              const vNotch = 0.048 * Math.exp(-w * 7.8);
-              const sTrail = 0.996 - vNotch + 0.062 * Math.pow(w, 1.55);
-
-              if (s < sLead || s > sTrail) continue;
-
-              const chordLen = Math.max(0.008, sTrail - sLead);
-              const chordT = (s - sLead) / chordLen; // 0 (leading edge) -> 1 (trailing edge)
-
-              // 3D airfoil cross-section normal for realistic curvature & depth shading
-              const thickness = Math.sin(chordT * Math.PI);
-              const nz = Math.sqrt(Math.max(0.05, thickness));
-              const lobeTilt = isUpperLobe ? (0.42 + tailPitch * 0.25) : (-0.28 + tailPitch * 0.22);
-              const nyScreen = r * invRows;
-              const causticTail = isUpperLobe ? computeCausticField(nx, nyScreen, t) * 0.48 : 0;
-
-              let flukeLum = clamp(
-                0.34 + lobeTilt * 0.38 + (1.0 - chordT) * 0.22 + nz * 0.16 + causticTail,
-                0.15,
-                0.98
-              );
-
-              // Smooth neon cyan rim along leading edge, crescent tips, and trailing edge
-              const leadEdge = smoothstep(0.24, 0.0, chordT);
-              const trailEdge = smoothstep(0.78, 1.0, chordT);
-              const tipEdge = smoothstep(0.76, 1.0, w);
-              const rimFactor = clamp(Math.max(leadEdge * 1.05, tipEdge * 1.1, trailEdge * 0.65) * neonMul, 0, 1);
-
-              const idx = r * cols + c;
-              const rampIdx = clamp(Math.floor(6 + flukeLum * (RAMP_MAX - 6)), 6, RAMP_MAX);
-              cellCharCode[idx] = CHAR_RAMP.charCodeAt(rampIdx);
-
-              if (rimFactor > 0.32) {
-                const nStep = clamp(Math.floor(((rimFactor - 0.28) / 0.72) * 15), 2, 15);
-                cellColorIdx[idx] = PALETTE_GROUPS.NEON + nStep;
-                cellGlow[idx] = Math.min(255, Math.floor((isUpperLobe ? 235 : 165) * rimFactor));
-              } else {
-                cellColorIdx[idx] = PALETTE_GROUPS.WHALE + clamp(Math.floor(flukeLum * 19), 2, 19);
-              }
-            }
-          }
-
-          // --- 3D. Foreground Pectoral Fin (Vây ngực dài, uốn lượn mềm mại) ---
-          if (s >= 0.26 && s <= 0.48) {
-            const uFin = (s - 0.26) / 0.22; // 0 (shoulder) -> 1 (fin tip)
-            // Graceful curved wing sweeping downward & back, flexing gently with swim beat
-            const finDrop = Math.pow(uFin, 0.85) * whaleHalfH * (1.55 + pecBeat * 0.26);
-            const finCenterY = spineY + botH * 0.42 + finDrop;
-            const finThick = Math.sin(Math.pow(uFin, 0.65) * Math.PI) * whaleHalfH * 0.36;
-
-            if (finThick > 0.25) {
-              const rStart = Math.max(0, Math.floor(finCenterY - finThick));
-              const rEnd = Math.min(rows - 1, Math.ceil(finCenterY + finThick));
-              for (let r = rStart; r <= rEnd; r++) {
-                const fv = (r - finCenterY) / finThick; // -1 (top/leading edge) to +1 (bottom edge)
-                if (fv < -1 || fv > 1) continue;
-
-                const fnz = Math.sqrt(Math.max(0.01, 1 - fv * fv));
-                const finLum = clamp(0.42 - fv * 0.34 + fnz * 0.25, 0.16, 0.96);
-                const isLeadingEdge = fv < -0.58 || uFin > 0.84;
-
-                const idx = r * cols + c;
-                const rampIdx = clamp(Math.floor(6 + finLum * 13), 6, RAMP_MAX);
-                cellCharCode[idx] = CHAR_RAMP.charCodeAt(rampIdx);
-
-                if (isLeadingEdge && neonMul > 0.08) {
-                  const nStep = clamp(Math.floor((8 + (1 - Math.abs(fv)) * 7) * Math.min(1, neonMul)), 3, 15);
-                  cellColorIdx[idx] = PALETTE_GROUPS.NEON + nStep;
-                  cellGlow[idx] = Math.min(255, Math.floor(195 * neonMul));
-                } else {
-                  cellColorIdx[idx] = PALETTE_GROUPS.WHALE + clamp(Math.floor(finLum * 19), 3, 19);
-                }
-              }
-            }
-          }
-        }
-
-        // ---------------------------------------------------------------------
-        // PASS 4: FOREGROUND FISH SCHOOLS (depth >= 0.5, in front of whale)
-        // ---------------------------------------------------------------------
-        drawFishSchools(t, true);
-
-        // ---------------------------------------------------------------------
-        // PASS 5: RISING AIR BUBBLES (Bọt khí lung linh)
-        // ---------------------------------------------------------------------
-        for (let i = 0; i < bubbles.length; i++) {
+        // 3. Cập nhật & vẽ bọt khí
+        for (let i = bubbles.length - 1; i >= 0; i--) {
           const b = bubbles[i];
-          const sway = Math.sin(t * b.swayFreq + b.phase) * b.swayAmp;
-          const gx = Math.floor((b.x + sway) * cols);
-          const gy = Math.floor(b.y * rows);
+          b.vx *= Math.pow(0.28, dt); // lực cản nước làm dịu vận tốc ngang sau khi bùng nổ
+          b.x += (b.vx + Math.sin(time * b.wobbleFreq + b.phase) * b.wobbleAmp) * dt;
+          b.y += b.vy * dt;
 
-          if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
-            const idx = gy * cols + gx;
-            // Bubble character based on size: 'O', 'o', '°', '.'
-            let ch = 111; // 'o'
-            if (b.size > 0.84) ch = 79;       // 'O'
-            else if (b.size < 0.32) ch = 46;  // '.'
-            else if (b.size < 0.55) ch = 176; // '°'
+          if (b.y < -16) {
+            if (b.interactive) {
+              bubbles.splice(i, 1);
+              continue;
+            } else {
+              b.y = viewH + 12 + Math.random() * 30;
+              b.x = Math.random() * viewW;
+            }
+          }
 
-            cellCharCode[idx] = ch;
-            const cStep = clamp(Math.floor(b.depth * 7), 1, 7);
-            cellColorIdx[idx] = PALETTE_GROUPS.BUBBLE + cStep;
-
-            if (b.size > 0.5 && neonMul > 0.1) {
-              cellGlow[idx] = Math.min(255, Math.floor((110 + b.size * 110) * neonMul));
+          const col = Math.floor(b.x / cellW);
+          const row = Math.floor(b.y / cellH);
+          if (col >= 0 && col < cols && row >= 0 && row < rows) {
+            const idx = row * cols + col;
+            if (b.z > zBuf[idx]) {
+              zBuf[idx] = b.z;
+              charBuf[idx] = b.size === 2 ? 20 : (b.size === 1 ? 19 : 25); // O, °, ·
+              const shimmer = Math.sin(time * 5.2 + b.phase) * 0.5 + 0.5;
+              const depthBoost = b.z > 0 ? 2 : 0;
+              colorBuf[idx] = clamp(47 + b.size + depthBoost + Math.floor(shimmer * 2.5), 46, 53);
             }
           }
         }
 
-        // ---------------------------------------------------------------------
-        // PASS 6: BUCKETED CANVAS DRAW (Ultra-fast batched fillText)
-        // ---------------------------------------------------------------------
-        // Link every populated cell into its color bin
-        for (let i = 0; i < maxCells; i++) {
-          const ci = cellColorIdx[i];
-          if (ci >= 0) {
-            binNext[i] = binHead[ci];
-            binHead[ci] = i;
-          }
-        }
+        // 4. Cập nhật & vẽ các đàn cá con bơi lượn nhịp nhàng
+        const whaleCenterX = whale.noseX - whale.lengthPx * 0.48;
+        const whaleCenterY = whale.baseY;
+        const avoidRx = whale.lengthPx * 0.56;
+        const avoidRy = whale.lengthPx * 0.16;
 
-        // Clear canvases
-        ctx.clearRect(0, 0, viewW, viewH);
-        glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+        for (let sIdx = fishSchools.length - 1; sIdx >= 0; sIdx--) {
+          const school = fishSchools[sIdx];
+          school.age += dt;
+          school.wavePhase += dt * school.waveFreq;
 
-        // Draw ASCII characters grouped by color palette index
-        for (let ci = 0; ci < TOTAL_COLORS; ci++) {
-          let idx = binHead[ci];
-          if (idx === -1) continue;
+          // Tọa độ tâm đàn cá lượn sóng mềm mại
+          const swirlFactor = school.interactive ? clamp(school.age / 1.4, 0.15, 1.0) : 1.0;
+          school.cx += school.dir * school.speed * swirlFactor * dt;
+          const targetCenterY = school.cy + Math.sin(school.wavePhase) * school.waveAmp;
 
-          ctx.fillStyle = PALETTE[ci];
-          while (idx !== -1) {
-            const r = (idx / cols) | 0;
-            const c = idx - r * cols;
-            ctx.fillText(String.fromCharCode(cellCharCode[idx]), c * cellW, r * cellH);
-            idx = binNext[idx];
-          }
-        }
-
-        // Draw lightweight low-res neon bloom spots onto GPU-blurred glowCanvas
-        if (neonMul > 0.02) {
-          const gwCell = cellW * glowScale;
-          const ghCell = cellH * glowScale;
-          const stampW = Math.max(1.6, gwCell * 1.65);
-          const stampH = Math.max(1.6, ghCell * 1.45);
-
-          glowCtx.fillStyle = '#00f2ff';
-          for (let i = 0; i < maxCells; i++) {
-            const g = cellGlow[i];
-            if (g > 35) {
-              const r = (i / cols) | 0;
-              const c = i - r * cols;
-              glowCtx.globalAlpha = (g / 255) * 0.68;
-              glowCtx.fillRect(c * gwCell, r * ghCell, stampW, stampH);
+          // Đàn tự nhiên lặp lại vô tận; đàn người dùng thả sẽ rời đi tự nhiên sau khi bơi khuất
+          if (!school.interactive) {
+            if (school.dir > 0 && school.cx > viewW + 150) {
+              school.cx = -150;
+              school.cy = viewH * (0.16 + Math.random() * 0.68);
+            } else if (school.dir < 0 && school.cx < -150) {
+              school.cx = viewW + 150;
+              school.cy = viewH * (0.16 + Math.random() * 0.68);
             }
+          } else if (
+            school.age > school.maxAge ||
+            (school.age > 3 && (school.cx > viewW + 220 || school.cx < -220))
+          ) {
+            fishSchools.splice(sIdx, 1);
+            continue;
           }
-          glowCtx.globalAlpha = 1;
-        }
-      }
 
-      // Renders cohesive schools of tiny undulating fish
-      function drawFishSchools(t, foregroundOnly) {
-        for (let s = 0; s < fishSchools.length; s++) {
-          const sc = fishSchools[s];
-          const isFg = sc.depth >= 0.5;
-          if (isFg !== foregroundOnly) continue;
+          for (let m = 0; m < school.members.length; m++) {
+            const f = school.members[m];
+            const tx = school.cx + f.offsetX + Math.cos(time * 1.4 + f.phase) * 14;
+            const ty = targetCenterY + f.offsetY + Math.sin(time * 2.1 + f.phase) * 10;
 
-          const baseY = sc.yBase + Math.sin(t * 0.9 + sc.wavePhase) * 0.045;
-          const colorIdx = PALETTE_GROUPS.FISH + clamp(Math.floor(sc.depth * 7), 1, 7);
+            // Lực tụ đàn nhịp nhàng (ban đầu nếu vừa thả sẽ tỏa rộng ra rồi mới hợp đàn bơi lượn)
+            const cohesion = school.interactive ? clamp((school.age - 0.22) * 1.6, 0.15, 2.2) : 2.1;
+            f.vx += (tx - f.x) * cohesion * dt;
+            f.vy += (ty - f.y) * cohesion * dt;
 
-          for (let f = 0; f < sc.members.length; f++) {
-            const m = sc.members[f];
-            const fx = sc.x + m.ox + Math.cos(t * 1.7 + m.phase) * 0.008;
-            const fy = baseY + m.oy + Math.sin(t * 2.4 + m.phase + m.ox * 18) * 0.012;
-            const gx = Math.floor(fx * cols);
-            const gy = Math.floor(fy * rows);
+            // Né nhẹ thân cá voi khổng lồ nếu ở gần cùng tầng độ sâu
+            if (Math.abs(f.z) < 95) {
+              const dxW = (f.x - whaleCenterX) / avoidRx;
+              const dyW = (f.y - whaleCenterY) / avoidRy;
+              const distSq = dxW * dxW + dyW * dyW;
+              if (distSq < 1.25 && distSq > 0.001) {
+                const push = (1.25 - distSq) * 140 * dt;
+                f.vy += (dyW >= 0 ? 1 : -1) * push;
+                f.vx += dxW * push * 0.45;
+              }
+            }
 
-            if (gx >= 1 && gx < cols - 1 && gy >= 0 && gy < rows) {
-              const idx = gy * cols + gx;
-              const tailIdx = gy * cols + (gx - sc.dir);
+            // Giữ vận tốc tự nhiên của cá con
+            const damping = Math.pow(0.24, dt);
+            f.vx = f.vx * damping + school.dir * school.speed * (1 - damping);
+            f.vy *= Math.pow(0.18, dt);
 
-              // Tiny fish body + shimmering tail: e.g., "~>" or "<~"
-              cellCharCode[idx] = sc.dir > 0 ? 62 : 60; // '>' or '<'
-              cellColorIdx[idx] = colorIdx;
+            f.x += f.vx * dt;
+            f.y += f.vy * dt;
 
-              // Subtle tail flick
-              const shimmer = Math.sin(t * 5.0 + m.shimmer);
-              cellCharCode[tailIdx] = shimmer > 0 ? 126 : 45; // '~' or '-'
-              cellColorIdx[tailIdx] = Math.max(PALETTE_GROUPS.FISH, colorIdx - 2);
+            const col = Math.floor(f.x / cellW);
+            const row = Math.floor(f.y / cellH);
+            if (col < 0 || col >= cols || row < 0 || row >= rows) continue;
 
-              if (isFg && shimmer > 0.72 && state.neonIntensity > 0.1) {
-                cellGlow[idx] = Math.min(255, Math.floor(115 * state.neonIntensity));
+            const idx = row * cols + col;
+            if (f.z <= zBuf[idx]) continue;
+
+            zBuf[idx] = f.z;
+            const swimRight = f.vx >= 0;
+            if (swimRight) {
+              charBuf[idx] = f.size === 1 ? 22 : 21; // » hoặc ›
+            } else {
+              charBuf[idx] = f.size === 1 ? 24 : 23; // « hoặc ‹
+            }
+
+            // Ánh bạc lấp lánh trên vảy cá tùy theo độ sâu
+            const glint = Math.sin(time * 6.5 + f.phase) > 0.72 ? 2 : 0;
+            const depthTier = clamp(Math.floor((f.z + 180) / 360 * 5.5), 0, 5);
+            colorBuf[idx] = f.tint === 1
+              ? (depthTier > 2 ? 63 : 62)
+              : clamp(54 + depthTier + glint, 54, 61);
+
+            // Đuôi cá rất mảnh (ký tự ~ hoặc -) phía sau cá lớn ở tầng gần
+            if (f.size === 1 && f.z > 20) {
+              const tailCol = swimRight ? col - 1 : col + 1;
+              if (tailCol >= 0 && tailCol < cols) {
+                const tIdx = row * cols + tailCol;
+                if (f.z - 0.5 > zBuf[tIdx]) {
+                  zBuf[tIdx] = f.z - 0.5;
+                  charBuf[tIdx] = 3; // -
+                  colorBuf[tIdx] = clamp(54 + Math.max(0, depthTier - 1), 54, 60);
+                }
               }
             }
           }
         }
       }
 
-      /* =========================================================================
-         7. RESPONSIVE GRID SIZING & DPR MANAGEMENT
-         ========================================================================= */
-      function resizeGrid() {
-        viewW = window.innerWidth;
-        viewH = window.innerHeight;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // =========================================================================
+      // 5. KẾT XUẤT LƯỚI ASCII LÊN CANVAS BẰNG GLYPH ATLAS TỐC ĐỘ CAO
+      // =========================================================================
 
-        // Map density slider (1..5) to crisp monospace font size (13px..7.5px)
-        const baseFont = lerp(13.2, 7.6, (state.densityLevel - 1) / 4);
-        // Slightly adapt for compact mobile screens so whale stays majestic & smooth
-        fontSize = viewW < 640 ? Math.max(8.0, baseFont * 0.92) : baseFont;
+      function flushAsciiToCanvas() {
+        // Phủ nền đại dương xanh đen sâu thẳm
+        ctx.fillStyle = bgGradient;
+        ctx.fillRect(0, 0, viewW, viewH);
 
-        asciiCanvas.width = Math.floor(viewW * dpr);
-        asciiCanvas.height = Math.floor(viewH * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const srcW = atlasTileW * dpr;
+        const srcH = atlasTileH * dpr;
+        const pad = atlasPad;
 
-        ctx.font = `600 ${fontSize}px "Consolas", "SFMono-Regular", "Courier New", monospace`;
-        ctx.textBaseline = 'top';
-        ctx.textAlign = 'left';
+        for (let r = 0; r < rows; r++) {
+          const dy = r * cellH - pad;
+          const rowOff = r * cols;
+          for (let c = 0; c < cols; c++) {
+            const idx = rowOff + c;
+            const g = charBuf[idx];
+            if (g === 0) continue;
 
-        // Measure exact monospace character advance
-        const metrics = ctx.measureText('M');
-        cellW = Math.max(4.5, metrics.width * 0.96);
-        cellH = Math.max(7.2, fontSize * 1.06);
-
-        cols = Math.max(48, Math.ceil(viewW / cellW));
-        rows = Math.max(28, Math.ceil(viewH / cellH));
-
-        // Low-resolution bloom canvas (1/4 viewport size)
-        glowCanvas.width = Math.max(64, Math.floor(viewW * glowScale));
-        glowCanvas.height = Math.max(64, Math.floor(viewH * glowScale));
-
-        allocateBuffers();
-        ensureWhaleArrays();
-
-        gridInfo.textContent = `Lưới: ${cols} × ${rows}`;
-      }
-
-      /* =========================================================================
-         8. UI CONTROLS & INTERACTION BINDINGS
-         ========================================================================= */
-      const togglePanelBtn = document.getElementById('togglePanelBtn');
-      const toggleBtnText = document.getElementById('toggleBtnText');
-      const controlPanel = document.getElementById('controlPanel');
-      const speedSlider = document.getElementById('speedSlider');
-      const speedValue = document.getElementById('speedValue');
-      const densitySlider = document.getElementById('densitySlider');
-      const densityValue = document.getElementById('densityValue');
-      const glowSlider = document.getElementById('glowSlider');
-      const glowValue = document.getElementById('glowValue');
-      const modeBubbleBtn = document.getElementById('modeBubbleBtn');
-      const modeFishBtn = document.getElementById('modeFishBtn');
-      const tapHint = document.getElementById('tapHint');
-      const pauseBtn = document.getElementById('pauseBtn');
-      const resetBtn = document.getElementById('resetBtn');
-
-      function getDensityLabel(val) {
-        if (val < 1.8) return 'Cổ điển';
-        if (val < 2.8) return 'Vừa';
-        if (val < 3.9) return 'Cao';
-        return 'Siêu mịn';
-      }
-
-      function syncUI() {
-        speedSlider.value = state.swimSpeed;
-        speedValue.textContent = `${state.swimSpeed.toFixed(2).replace(/\.00$/, '.0')}x`;
-
-        densitySlider.value = state.densityLevel;
-        densityValue.textContent = getDensityLabel(state.densityLevel);
-
-        glowSlider.value = state.neonIntensity;
-        glowValue.textContent = `${Math.round(state.neonIntensity * 100)}%`;
-        glowCanvas.style.opacity = (0.75 * Math.min(1.25, state.neonIntensity)).toFixed(2);
-
-        const isBubble = state.tapMode === 'bubble';
-        modeBubbleBtn.classList.toggle('active', isBubble);
-        modeFishBtn.classList.toggle('active', !isBubble);
-        tapHint.textContent = isBubble ? 'Chạm để tạo bọt khí' : 'Chạm để tạo đàn cá nhỏ';
-
-        pauseBtn.textContent = state.paused ? 'Tiếp tục' : 'Tạm dừng';
-      }
-
-      function setPanelOpen(open) {
-        controlPanel.classList.toggle('collapsed', !open);
-        togglePanelBtn.setAttribute('aria-expanded', String(open));
-        toggleBtnText.textContent = open ? 'Ẩn bảng' : 'Điều khiển';
-      }
-
-      togglePanelBtn.addEventListener('click', () => {
-        const isCollapsed = controlPanel.classList.contains('collapsed');
-        setPanelOpen(isCollapsed);
-      });
-
-      speedSlider.addEventListener('input', (e) => {
-        state.swimSpeed = parseFloat(e.target.value);
-        syncUI();
-      });
-
-      densitySlider.addEventListener('input', (e) => {
-        state.densityLevel = parseFloat(e.target.value);
-        syncUI();
-        resizeGrid();
-      });
-
-      glowSlider.addEventListener('input', (e) => {
-        state.neonIntensity = parseFloat(e.target.value);
-        syncUI();
-      });
-
-      modeBubbleBtn.addEventListener('click', () => {
-        state.tapMode = 'bubble';
-        syncUI();
-      });
-
-      modeFishBtn.addEventListener('click', () => {
-        state.tapMode = 'fish';
-        syncUI();
-      });
-
-      pauseBtn.addEventListener('click', () => {
-        state.paused = !state.paused;
-        syncUI();
-      });
-
-      resetBtn.addEventListener('click', () => {
-        state.swimSpeed = 1.0;
-        state.densityLevel = 3.25;
-        state.neonIntensity = 1.0;
-        state.tapMode = 'bubble';
-        state.paused = false;
-        syncUI();
-        resizeGrid();
-      });
-
-      // Tap or click anywhere on the ocean to spawn bubbles or a mini fish school
-      asciiCanvas.addEventListener('pointerdown', (e) => {
-        if (state.tapMode === 'fish') {
-          spawnFishSchool(e.clientX, e.clientY);
-        } else {
-          spawnBubbleBurst(e.clientX, e.clientY);
+            const colIdx = colorBuf[idx];
+            ctx.drawImage(
+              atlasCanvas,
+              g * srcW,
+              colIdx * srcH,
+              srcW,
+              srcH,
+              c * cellW - pad,
+              dy,
+              atlasTileW,
+              atlasTileH
+            );
+          }
         }
+      }
+
+      // =========================================================================
+      // 6. VÒNG LẶP CHÍNH (~60FPS) & QUY LUẬT BƠI TRỌN VẸN QUA KHUNG HÌNH
+      // =========================================================================
+
+      let lastTime = performance.now();
+      let elapsedTime = 0;
+      let fpsFrames = 0;
+      let fpsTimer = 0;
+
+      function animate(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        elapsedTime += dt;
+
+        // Cập nhật chỉ số FPS mỗi 0.4 giây
+        fpsFrames++;
+        fpsTimer += dt;
+        if (fpsTimer >= 0.4) {
+          const fps = Math.round(fpsFrames / fpsTimer);
+          fpsBadge.textContent = fps + " FPS";
+          fpsFrames = 0;
+          fpsTimer = 0;
+        }
+
+        // Cập nhật chuyển động cá voi: bơi liên tục từ trái sang phải
+        const baseSwimSpeed = Math.max(68, viewW * 0.088);
+        whale.noseX += baseSwimSpeed * state.speed * dt;
+        whale.swimPhase += dt * (2.35 * (0.45 + 0.55 * state.speed));
+        whale.rollPhase += dt * 0.58;
+
+        // Bước 1: Dựng nền đại dương & caustics
+        renderOceanCaustics(elapsedTime);
+
+        // Bước 2: Dựng cá voi xanh 3D với chiếu sáng & Z-Buffer
+        renderBlueWhale(elapsedTime);
+
+        // Bước 3: Dựng bụi biển, bọt khí & đàn cá nhỏ (tích hợp chiều sâu Z trước/sau cá voi)
+        updateAndRenderOceanLife(dt, elapsedTime);
+
+        // Bước 4: Đẩy toàn bộ khung hình ASCII lên Canvas
+        flushAsciiToCanvas();
+
+        // QUY LUẬT LẶP LẠI TRỌN VẸN:
+        // Chỉ lặp lại từ mép trái khi toàn bộ cơ thể cá voi (kể cả chóp đuôi chẻ cuối cùng)
+        // đã thực sự vượt khuất hẳn qua mép phải màn hình.
+        const theoreticalTailTipX = whale.noseX - whale.lengthPx * 1.28;
+        if (theoreticalTailTipX > viewW + cellW * 4 && whale.minRenderedCol >= cols + 2) {
+          whale.noseX = -cellW * 4;
+          whale.baseYRatio = 0.42 + Math.random() * 0.16;
+          whale.baseY = viewH * whale.baseYRatio;
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // =========================================================================
+      // 7. SỰ KIỆN TƯƠNG TÁC NGƯỜI DÙNG & BẢNG ĐIỀU KHIỂN
+      // =========================================================================
+
+      function updateHintText() {
+        hintBar.textContent = state.interactMode === "bubble"
+          ? "Chạm hoặc kéo trên màn hình để tạo bọt khí"
+          : "Chạm vào màn hình để thả đàn cá nhỏ bơi lượn";
+        hintBar.classList.remove("faded");
+        clearTimeout(hintFadeTimer);
+        hintFadeTimer = setTimeout(() => hintBar.classList.add("faded"), 4200);
+      }
+
+      let hintFadeTimer = setTimeout(() => hintBar.classList.add("faded"), 4500);
+
+      togglePanelBtn.addEventListener("click", () => {
+        state.panelOpen = !state.panelOpen;
+        controlPanel.classList.toggle("collapsed", !state.panelOpen);
+        toggleBtnText.textContent = state.panelOpen ? "Ẩn điều khiển" : "Điều khiển";
+        togglePanelBtn.setAttribute("aria-expanded", String(state.panelOpen));
+      });
+
+      speedSlider.addEventListener("input", () => {
+        state.speed = parseFloat(speedSlider.value);
+        speedVal.textContent = state.speed.toFixed(2).replace(/0$/, "") + "x";
+      });
+
+      densitySlider.addEventListener("input", () => {
+        const idx = parseInt(densitySlider.value, 10) - 1;
+        const cfg = DENSITY_MAP[clamp(idx, 0, DENSITY_MAP.length - 1)];
+        state.fontSize = cfg.px;
+        densityVal.textContent = `${cfg.label} (${cfg.px}px)`;
+        rebuildGrid(true);
+      });
+
+      modeBubbleBtn.addEventListener("click", () => {
+        state.interactMode = "bubble";
+        modeBubbleBtn.classList.add("active");
+        modeFishBtn.classList.remove("active");
+        updateHintText();
+      });
+
+      modeFishBtn.addEventListener("click", () => {
+        state.interactMode = "fish";
+        modeFishBtn.classList.add("active");
+        modeBubbleBtn.classList.remove("active");
+        updateHintText();
+      });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        state.isPointerDown = true;
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        if (state.interactMode === "bubble") {
+          spawnBubbleBurst(px, py, 20);
+        } else {
+          spawnInteractiveFishSchool(px, py);
+        }
+        state.lastDragSpawn = performance.now();
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!state.isPointerDown || state.interactMode !== "bubble") return;
+        const now = performance.now();
+        if (now - state.lastDragSpawn < 55) return;
+        state.lastDragSpawn = now;
+        const rect = canvas.getBoundingClientRect();
+        spawnBubbleBurst(e.clientX - rect.left, e.clientY - rect.top, 6);
+      });
+
+      window.addEventListener("pointerup", () => {
+        state.isPointerDown = false;
+      });
+
+      window.addEventListener("pointercancel", () => {
+        state.isPointerDown = false;
       });
 
       let resizeTimer = null;
-      window.addEventListener('resize', () => {
+      window.addEventListener("resize", () => {
         clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(resizeGrid, 80);
+        resizeTimer = setTimeout(() => {
+          rebuildGrid(true);
+        }, 90);
       });
 
-      /* =========================================================================
-         9. ANIMATION LOOP (60FPS RAF)
-         ========================================================================= */
-      function animate(timestamp) {
-        requestAnimationFrame(animate);
-
-        if (!lastTimestamp) lastTimestamp = timestamp;
-        const rawDt = (timestamp - lastTimestamp) / 1000;
-        lastTimestamp = timestamp;
-        const dt = Math.min(rawDt, 0.05); // Prevent large jump after tab switch
-
-        // FPS telemetry
-        fpsFrames++;
-        fpsAccum += rawDt;
-        if (fpsAccum >= 0.5) {
-          const fps = Math.round(fpsFrames / fpsAccum);
-          fpsBadge.textContent = `${Math.min(120, fps)} FPS`;
-          fpsFrames = 0;
-          fpsAccum = 0;
-        }
-
-        if (!state.paused) {
-          updateSimulation(dt);
-        }
-        renderFrame();
-      }
-
-      // Initialize everything cleanly on window load
-      window.onload = function () {
-        initOceanLife();
-        syncUI();
-        resizeGrid();
-        // Start collapsed on small mobile screens for unobstructed view
-        setPanelOpen(window.innerWidth >= 768);
-        requestAnimationFrame(animate);
-      };
+      // Khởi động hệ thống
+      rebuildGrid(false);
+      // Đặt mũi cá voi bắt đầu tiến vào từ mép trái để nhìn thấy ngay khi mở trang
+      whale.noseX = Math.min(viewW * 0.24, whale.lengthPx * 0.35);
+      initAmbientOcean();
+      requestAnimationFrame(animate);
     })();
   </script>
 </body>
